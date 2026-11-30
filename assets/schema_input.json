@@ -16,6 +16,6 @@
                 "pattern": "^PXD\\d{6,}$"
             }
         ],
-        "errorMessage": "Please provide a valid SRA, ENA, DDBJ, GEO or PRIDE identifier"
+        "errorMessage": "Please provide one SRA, ENA, DDBJ, GEO or PRIDE identifier per line, with no header or other columns"
     }
 }

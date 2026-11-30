@@ -4,10 +4,10 @@
             [
                 "-> Entry 1: \"NOTVALID123\" does not match regular expression ^(((SR|ER|DR)[APRSX])|(SAM(N|EA|D))|(PRJ(NA|EB|DB))|(GS[EM]))(\\d+)$",
                 "-> Entry 1: \"NOTVALID123\" does not match regular expression ^PXD\\d{6,}$",
-                "-> Entry 1: Value does not match against any of the schemas (Please provide a valid SRA, ENA, DDBJ, GEO or PRIDE identifier)",
+                "-> Entry 1: Value does not match against any of the schemas (Please provide one SRA, ENA, DDBJ, GEO or PRIDE identifier per line, with no header or other columns)",
                 "-> Entry 2: \"abc\" does not match regular expression ^(((SR|ER|DR)[APRSX])|(SAM(N|EA|D))|(PRJ(NA|EB|DB))|(GS[EM]))(\\d+)$",
                 "-> Entry 2: \"abc\" does not match regular expression ^PXD\\d{6,}$",
-                "-> Entry 2: Value does not match against any of the schemas (Please provide a valid SRA, ENA, DDBJ, GEO or PRIDE identifier)"
+                "-> Entry 2: Value does not match against any of the schemas (Please provide one SRA, ENA, DDBJ, GEO or PRIDE identifier per line, with no header or other columns)"
             ]
         ],
         "timestamp": "2026-11-16T14:55:20.509382",
