@@ -54,9 +54,13 @@ nextflow_function {
         function "sraReadSampleNames"
 
         when {
+            // Written here because git line-ending normalisation would strip the CRLFs
+            def bomCrlf = new File("${outputDir}/bom_crlf.csv")
+            bomCrlf.parentFile.mkdirs()
+            bomCrlf.bytes = '\uFEFFaccession,name\r\nSRR1,n1\r\nSRR2,n2\r\n'.getBytes('UTF-8')
             function {
                 """
-                input[0] = '${projectDir}/subworkflows/local/utils_nfcore_fetchngs_pipeline/tests/sample_names/bom_crlf.csv'
+                input[0] = '${bomCrlf}'
                 input[1] = '${projectDir}/assets/schema_sample_names.json'
                 """
             }

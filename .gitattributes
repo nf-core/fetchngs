@@ -2,4 +2,3 @@
 *.nf.test linguist-language=nextflow
 modules/nf-core/** linguist-generated
 subworkflows/nf-core/** linguist-generated
-subworkflows/local/utils_nfcore_fetchngs_pipeline/tests/sample_names/bom_crlf.csv -text
