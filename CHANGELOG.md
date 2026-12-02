@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [PR #421](https://github.com/nf-core/fetchngs/pull/421) - Fetch file metadata for PRIDE ids, published under `proteomics/metadata/`
 - [PR #422](https://github.com/nf-core/fetchngs/pull/422) - Download files of PRIDE projects
 - [PR #426](https://github.com/nf-core/fetchngs/pull/426) - `--nf_core_pipeline mag` writes the columns nf-core/mag 5.x reads: `run`, `group` (the study accession), `short_reads_1/2` and `short_reads_platform` from `instrument_platform`; Oxford Nanopore and PacBio runs go in `long_reads` ([#401](https://github.com/nf-core/fetchngs/issues/401))
+- [PR #430](https://github.com/nf-core/fetchngs/pull/430) - Add `--sample_names` to name downloaded FastQ files and samplesheet samples from a CSV of accessions and name templates, looking up GSMs in NCBI GEO ([#425](https://github.com/nf-core/fetchngs/issues/425))
 
 ## [[1.13.0](https://github.com/nf-core/fetchngs/releases/tag/1.13.0)] - 2026-09-15
 

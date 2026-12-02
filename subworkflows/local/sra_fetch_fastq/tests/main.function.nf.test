@@ -1,0 +1,528 @@
+nextflow_function {
+
+    name "Test functions: sample names"
+    script "../main.nf"
+
+    tag "subworkflows"
+    tag "subworkflows_local"
+    tag "sra_fetch_fastq"
+
+    test("resolveSampleNames: GSM, experiment and run keys name three single-end runs") {
+
+        function "resolveSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = [['SRR633412', 'SRX210593', 'GSM1053451'], ['SRR633413', 'SRX210594', 'GSM1053452'], ['SRR633414', 'SRX210595', 'GSM1053453']].collect { r ->
+                    [id: "\${r[1]}_\${r[0]}", run_accession: r[0], experiment_accession: r[1], sample_accession: '', study_accession: 'PRJNA181268', secondary_study_accession: 'SRP017572', sample_alias: r[2], library_strategy: 'RNA-Seq', scientific_name: 'Mus musculus', experiment_title: "Illumina Genome Analyzer IIx sequencing: \${r[2]}", single_end: true]
+                }
+                input[1] = [
+                    [accession: 'GSM1053451', name: '{run_accession}_{sample_alias}_P0-ESC-serum_{scientific_name}_{library_strategy}', sample: null],
+                    [accession: 'SRX210594', name: '{run_accession}_{experiment_accession}_Serum-P12-rep1_{scientific_name}_{library_strategy}', sample: null],
+                    [accession: 'SRR633414', name: '{run_accession}_{sample_alias}_Serum-P12-rep2_{scientific_name}_{library_strategy}', sample: null],
+                ]
+                input[2] = input[0].collect { meta -> [run_accession: meta.run_accession, experiment_accession: meta.experiment_accession, geo_status: 'found', geo_sample: meta.sample_alias, geo_series: 'GSE42923', geo_title: 'P0 RNA-Seq', geo_organism: 'Mus musculus', ncbi_scientific_name: 'Mus musculus'] }
+                """
+            }
+        }
+
+        then {
+            def metas = function.result[0].collectEntries { meta -> [(meta.run_accession): meta] }
+            assertAll(
+                { assert function.success },
+                { assert function.result[2] == [] },
+                { assert metas.SRR633412.sample_name == 'SRR633412_GSM1053451_P0-ESC-serum_Mus_musculus_RNA-Seq' },
+                { assert metas.SRR633413.sample_name == 'SRR633413_SRX210594_Serum-P12-rep1_Mus_musculus_RNA-Seq' },
+                { assert metas.SRR633414.sample_name == 'SRR633414_GSM1053453_Serum-P12-rep2_Mus_musculus_RNA-Seq' },
+                { assert metas.collectEntries { run, meta -> [(run): meta.sample_label] } == [SRR633412: 'SRX210593', SRR633413: 'SRX210594', SRR633414: 'SRX210595'] },
+                { assert snapshot(function.result[1]).match() }
+            )
+        }
+    }
+
+    test("resolveSampleNames: precedence, sample column, unused and split warnings") {
+
+        function "resolveSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = ['SRR13055517', 'SRR13055518', 'SRR13055519', 'SRR13055520'].collect { r ->
+                    [id: "SRX9504942_\${r}", run_accession: r, experiment_accession: 'SRX9504942', sample_accession: 'SAMN16793052', secondary_study_accession: 'SRP292504', library_strategy: 'OTHER', scientific_name: 'Homo sapiens', single_end: false]
+                } + [[id: 'SRX6725035_SRR9984183', run_accession: 'SRR9984183', experiment_accession: 'SRX6725035', sample_accession: 'SAMN12581720', secondary_study_accession: 'SRP218535', library_strategy: 'WGS', scientific_name: 'Defluviitaleaceae bacterium', single_end: true]]
+                input[1] = [
+                    [accession: 'GSM4907283', name: '{run_accession}_{geo_sample}_PanCK-ROI009_{scientific_name}_{library_strategy}', sample: '{geo_sample}_PanCK-ROI009'],
+                    [accession: 'SRR13055517', name: '{run_accession}_override-rep1_{library_strategy}', sample: null],
+                    [accession: 'SRP292504', name: '{run_accession}_study-default', sample: null],
+                ]
+                input[2] = input[0].collect { meta ->
+                    meta.experiment_accession == 'SRX9504942'
+                        ? [run_accession: meta.run_accession, experiment_accession: 'SRX9504942', geo_status: 'found', geo_sample: 'GSM4907283', geo_series: 'GSE159787;GSE159788', geo_title: 'A20-35 A11A20-35 A11_ROI009PanCK+', geo_organism: 'Homo sapiens;Severe acute respiratory syndrome coronavirus 2', ncbi_scientific_name: 'Homo sapiens']
+                        : [run_accession: meta.run_accession, experiment_accession: meta.experiment_accession, geo_status: 'not_in_geo', geo_sample: '', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: 'Defluviitaleaceae bacterium']
+                }
+                """
+            }
+        }
+
+        then {
+            def metas = function.result[0].collectEntries { meta -> [(meta.run_accession): meta] }
+            def warnings = function.result[3]
+            assertAll(
+                { assert function.success },
+                { assert function.result[2] == [] },
+                { assert metas.SRR13055517.sample_name == 'SRR13055517_override-rep1_OTHER' },
+                { assert metas.SRR13055517.sample_label == 'SRX9504942' },
+                { assert function.result[1].readLines().any { line -> line.startsWith('SRR9984183\tSRX6725035\t\t\t\tSRX6725035_SRR9984183\tSRX6725035\tdefault\t') } },
+                { assert ['SRR13055518', 'SRR13055519', 'SRR13055520'].every { r -> metas[r].sample_name == "${r}_GSM4907283_PanCK-ROI009_Homo_sapiens_OTHER" && metas[r].sample_label == 'GSM4907283_PanCK-ROI009' } },
+                { assert metas.SRR9984183.sample_name == '' && metas.SRR9984183.geo_status == 'not_in_geo' },
+                { assert warnings.contains('SRP292504 matched runs but more specific rows named all of them') },
+                { assert warnings.contains('SRX9504942: 4 runs in 2 samples') },
+                { assert function.result[0].collect { meta -> meta.keySet().toList() }.unique().size() == 1 },
+                { assert function.result[0][0].keySet().toList().takeRight(8) == ['geo_status', 'geo_sample', 'geo_series', 'geo_title', 'geo_organism', 'ncbi_scientific_name', 'sample_name', 'sample_label'] },
+                { assert snapshot(function.result[1]).match() }
+            )
+        }
+    }
+
+    test("resolveSampleNames: fallback chains, null terms, cleaning, several values") {
+
+        function "resolveSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = [
+                    [id: 'SRX28330712_SRR33065714', run_accession: 'SRR33065714', experiment_accession: 'SRX28330712', study_accession: 'PRJNA1248880', library_name: 'GSM8901026', library_strategy: 'RNA-Seq', scientific_name: '', collection_date: 'Not applicable', single_end: false],
+                    [id: 'SRX28510237_SRR33264540', run_accession: 'SRR33264540', experiment_accession: 'SRX28510237', study_accession: 'PRJNA1248880', library_name: 'C1_ATAC', library_strategy: 'ATAC-seq', scientific_name: '', collection_date: '2025-01-02', single_end: false],
+                ]
+                input[1] = [
+                    [accession: 'PRJNA1248880', name: '{run_accession}_{geo_sample|experiment_accession}_{geo_title|library_name}_{scientific_name|ncbi_scientific_name}_{library_strategy}', sample: '{collection_date|geo_series}_{geo_sample|experiment_accession}'],
+                ]
+                input[2] = [
+                    [run_accession: 'SRR33065714', experiment_accession: 'SRX28330712', geo_status: 'found', geo_sample: 'GSM8901026', geo_series: 'GSE294253;GSE294254', geo_title: 'HFL-1, GFP, replicate 1', geo_organism: 'Homo sapiens', ncbi_scientific_name: 'Homo sapiens'],
+                    [run_accession: 'SRR33264540', experiment_accession: 'SRX28510237', geo_status: 'not_in_geo', geo_sample: '', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: 'Homo sapiens'],
+                ]
+                """
+            }
+        }
+
+        then {
+            def metas = function.result[0].collectEntries { meta -> [(meta.run_accession): meta] }
+            assertAll(
+                { assert function.success },
+                { assert function.result[2] == [] },
+                { assert metas.SRR33065714.sample_name == 'SRR33065714_GSM8901026_HFL-1_GFP_replicate_1_Homo_sapiens_RNA-Seq' },
+                { assert metas.SRR33065714.sample_label == 'GSE294253_GSE294254_GSM8901026' },
+                { assert metas.SRR33264540.sample_name == 'SRR33264540_SRX28510237_C1_ATAC_Homo_sapiens_ATAC-seq' },
+                { assert metas.SRR33264540.sample_label == '2025-01-02_SRX28510237' },
+                { assert function.result[3].contains('SRR33065714: geo_series has several values') }
+            )
+        }
+    }
+
+    test("resolveSampleNames: problems stop the run") {
+
+        function "resolveSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = (1..6).collect { n ->
+                    [id: "SRX\${n}_SRR\${n}", run_accession: "SRR\${n}".toString(), experiment_accession: "SRX\${n}".toString(), sample_accession: "SAMN\${n}".toString(), sample_alias: '', library_strategy: 'RNA-Seq', scientific_name: '', experiment_title: n == 2 ? 'HiSeq sequencing: GSM22: x' : '', single_end: false]
+                }
+                input[1] = [
+                    [accession: 'SRR1', name: '{run_accession}_{scientific_name}', sample: null],
+                    [accession: 'GSM2', name: 'gsm-two', sample: null],
+                    [accession: 'SRR3', name: 'Same', sample: null],
+                    [accession: 'SRR4', name: 'same', sample: null],
+                    [accession: 'SRR5', name: 'SRX6_SRR6', sample: null],
+                    [accession: 'SRR9', name: 'nothing', sample: null],
+                    [accession: 'SRX6', name: '{collection_date}_{id}', sample: null],
+                ]
+                input[2] = input[0].collect { meta -> [run_accession: meta.run_accession, experiment_accession: meta.experiment_accession, geo_status: 'not_in_geo', geo_sample: '', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: ''] }
+                """
+            }
+        }
+
+        then {
+            def problems = function.result[2]
+            assertAll(
+                { assert function.success },
+                { assert problems.contains('SRR1: {scientific_name} is empty') },
+                { assert problems.contains('GSM2 matched no run') },
+                { assert problems.contains('SRR9 matched no run') },
+                { assert problems.contains('{collection_date} is not in the metadata; add it to --ena_metadata_fields') },
+                { assert problems.contains('{id} cannot be used in a name') },
+                { assert problems.contains('SRR2: experiment_title names a GSM but GEO returned none') },
+                { assert problems.any { problem -> problem.startsWith('SRR3, SRR4 would all write same_1.fastq.gz') } },
+                { assert problems.any { problem -> problem.startsWith('SRR5, SRR6 would all write srx6_srr6_1.fastq.gz') } },
+                { assert function.result[1].readLines().findAll { line -> line.contains('\tproblem\t') }.size() >= 6 }
+            )
+        }
+    }
+
+    test("resolveSampleNames: same-level keys, missing key column, GEO problems only where names depend on GEO") {
+
+        function "resolveSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = (1..6).collect { n ->
+                    [id: "SRX\${n}_SRR\${n}", run_accession: "SRR\${n}".toString(), experiment_accession: "SRX\${n}".toString(), sample_accession: "SAMN\${n}".toString(), library_strategy: 'RNA-Seq', single_end: true]
+                }
+                input[1] = [
+                    [accession: 'SAMN1', name: 'via-biosample', sample: null],
+                    [accession: 'GSM1', name: 'via-gsm', sample: null],
+                    [accession: 'SRS1', name: 'via-srs', sample: null],
+                    [accession: 'SRR2', name: 'x' * 201, sample: null],
+                    [accession: 'SRR4', name: '{run_accession}_{geo_sample}', sample: null],
+                ]
+                input[2] = [
+                    [run_accession: 'SRR1', experiment_accession: 'SRX1', geo_status: 'found', geo_sample: 'GSM1', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: ''],
+                    [run_accession: 'SRR2', experiment_accession: 'SRX2', geo_status: 'multiple_gsm', geo_sample: 'GSM2;GSM3', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: ''],
+                    [run_accession: 'SRR3', experiment_accession: 'SRX3', geo_status: 'multiple_gsm', geo_sample: 'GSM2;GSM3', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: ''],
+                    [run_accession: 'SRR4', experiment_accession: 'SRX4', geo_status: 'link_mismatch', geo_sample: 'GSM4', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: ''],
+                    [run_accession: 'SRR5', experiment_accession: 'SRX5', geo_status: 'gsm_not_found', geo_sample: 'GSM5', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: ''],
+                    [run_accession: 'SRR6', experiment_accession: 'SRX6', geo_status: 'not_in_ncbi', geo_sample: '', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: ''],
+                ]
+                """
+            }
+        }
+
+        then {
+            def problems = function.result[2]
+            assertAll(
+                { assert function.success },
+                { assert problems.contains('SRR1: matched by SAMN1 and GSM1 (both sample level)') },
+                { assert problems.contains('SRS1: needs secondary_sample_accession in --ena_metadata_fields') },
+                { assert problems.contains('SRR2: name is 201 characters (max 200)') },
+                { assert !problems.any { problem -> problem.startsWith('SRR2: GEO') } },
+                { assert problems.contains('SRR3: GEO links SRX3 to GSM2 and GSM3') },
+                { assert problems.contains('SRR4: the GEO record of GSM4 does not list SRX4') },
+                { assert problems.contains('SRR5: NCBI names GSM5 for this run but GEO returned no record') },
+                { assert problems.contains('SRR6: NCBI returned no record for this run') }
+            )
+        }
+    }
+
+    test("resolveSampleNames: empty chain, technical-read collision, long sample") {
+
+        function "resolveSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = [
+                    [id: 'SRX1_SRR1', run_accession: 'SRR1', experiment_accession: 'SRX1', library_strategy: 'RNA-Seq', scientific_name: '', single_end: true],
+                    [id: 'SRX2_SRR2', run_accession: 'SRR2', experiment_accession: 'SRX2', library_strategy: 'RNA-Seq', scientific_name: '', single_end: false],
+                    [id: 'SRX3_SRR3', run_accession: 'SRR3', experiment_accession: 'SRX3', library_strategy: 'RNA-Seq', scientific_name: '', single_end: true],
+                    [id: 'SRX4_SRR4', run_accession: 'SRR4', experiment_accession: 'SRX4', library_strategy: 'RNA-Seq', scientific_name: '', single_end: true],
+                ]
+                input[1] = [
+                    [accession: 'SRR1', name: '{run_accession}_{scientific_name|ncbi_scientific_name}', sample: null],
+                    [accession: 'SRR2', name: 'Liver', sample: null],
+                    [accession: 'SRR3', name: 'liver_3', sample: null],
+                    [accession: 'SRR4', name: 'long', sample: 's' * 201],
+                ]
+                input[2] = input[0].collect { meta -> [run_accession: meta.run_accession, experiment_accession: meta.experiment_accession, geo_status: 'not_in_geo', geo_sample: '', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: ''] }
+                """
+            }
+        }
+
+        then {
+            def problems = function.result[2]
+            assertAll(
+                { assert function.success },
+                { assert problems.contains('SRR1: {scientific_name|ncbi_scientific_name} are all empty') },
+                { assert problems.contains('SRR2, SRR3 would all write liver_3.fastq.gz') },
+                { assert problems.contains('SRR4: sample is 201 characters (max 200)') }
+            )
+        }
+    }
+
+    test("sampleNamesDownloadMeta: named run keeps only its file name") {
+
+        function "sampleNamesDownloadMeta"
+
+        when {
+            function {
+                """
+                input[0] = [id: 'SRX1_SRR1', run_accession: 'SRR1', single_end: true, geo_status: 'found', geo_sample: 'GSM1', geo_series: 'GSE1', geo_title: 't', geo_organism: 'o', ncbi_scientific_name: 'o', sample_name: 'SRR1_liver', sample_label: 'liver']
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [id: 'SRX1_SRR1', run_accession: 'SRR1', single_end: true, sample_name: 'SRR1_liver'] }
+            )
+        }
+    }
+
+    test("sampleNamesDownloadMeta: unnamed run gets its original meta") {
+
+        function "sampleNamesDownloadMeta"
+
+        when {
+            function {
+                """
+                input[0] = [id: 'SRX1_SRR1', run_accession: 'SRR1', single_end: true, geo_status: 'not_in_geo', geo_sample: '', geo_series: '', geo_title: '', geo_organism: '', ncbi_scientific_name: 'o', sample_name: '', sample_label: 'SRX1']
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [id: 'SRX1_SRR1', run_accession: 'SRR1', single_end: true] }
+            )
+        }
+    }
+
+    test("resolveSampleNames: runs that share a sample") {
+
+        function "resolveSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = [
+                    [id: 'DRX026011_DRR028935', run_accession: 'DRR028935', experiment_accession: 'DRX026011', sample_accession: 'SAMD00024405', library_strategy: 'RNA-Seq', single_end: false],
+                    [id: 'SRX6725035_SRR9984183', run_accession: 'SRR9984183', experiment_accession: 'SRX6725035', sample_accession: 'SAMN12581720', library_strategy: 'WGS', single_end: true],
+                    [id: 'SRX1_SRR1', run_accession: 'SRR1', experiment_accession: 'SRX1', sample_accession: 'SAMN1', library_strategy: 'RNA-Seq', single_end: true],
+                    [id: 'SRX2_SRR2', run_accession: 'SRR2', experiment_accession: 'SRX2', sample_accession: 'SAMN2', library_strategy: 'RNA-Seq', single_end: true],
+                ]
+                input[1] = [
+                    [accession: 'DRR028935', name: '{run_accession}', sample: 'shared'],
+                    [accession: 'SRR9984183', name: '{run_accession}', sample: 'shared'],
+                    [accession: 'SRR1', name: '{run_accession}', sample: 'lanes'],
+                    [accession: 'SRR2', name: '{run_accession}', sample: 'lanes'],
+                ]
+                input[2] = []
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result[2].contains('sample shared has RNA-Seq and WGS runs') },
+                { assert function.result[2].contains('sample shared mixes single-end and paired-end runs') },
+                { assert !function.result[2].any { problem -> problem.contains('lanes') } },
+                { assert function.result[3].contains('sample lanes groups SAMN1, SAMN2') }
+            )
+        }
+    }
+
+    test("resolveSampleNames: no runs fetched") {
+
+        function "resolveSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = []
+                input[1] = [[accession: 'SRR1', name: 'x', sample: null]]
+                input[2] = []
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result[0] == [] },
+                { assert function.result[2] == ['SRR1 matched no run'] }
+            )
+        }
+    }
+
+    test("sampleNameValue: cleaning and null terms") {
+
+        function "sampleNameValue"
+
+        when {
+            function {
+                """
+                input[0] = 'qiita_sid_10317:10317.BLANK.93.3E.r22'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == 'qiita_sid_10317_10317_BLANK_93_3E_r22' }
+            )
+        }
+    }
+
+    test("sampleNameValue: leading characters, Unicode and null terms") {
+
+        function "sampleNameValue"
+
+        when {
+            function {
+                """
+                input[0] = ' -Größe (n=3) _ '
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == 'Gr_e_n_3' }
+            )
+        }
+    }
+
+    test("sampleNameValue: INSDC null term") {
+
+        function "sampleNameValue"
+
+        when {
+            function {
+                """
+                input[0] = 'Not Applicable'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == '' }
+            )
+        }
+    }
+
+    test("sampleNamesNeedNcbi: GSM key or geo/ncbi field") {
+
+        function "sampleNamesNeedNcbi"
+
+        when {
+            function {
+                """
+                input[0] = [[accession: 'SRR1', name: '{run_accession}', sample: '{scientific_name|ncbi_scientific_name}']]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == true }
+            )
+        }
+    }
+
+    test("sampleNamesNeedNcbi: ENA fields only") {
+
+        function "sampleNamesNeedNcbi"
+
+        when {
+            function {
+                """
+                input[0] = [[accession: 'SRX1', name: '{run_accession}_{library_strategy}', sample: null]]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == false }
+            )
+        }
+    }
+
+    test("sraCheckSampleNames: fastq-dl is rejected") {
+
+        function "sraCheckSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = [[accession: 'SRR1', name: 'x', sample: null]]
+                input[1] = 'fastq-dl'
+                input[2] = null
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert (function.stdout + function.stderr).any { line -> line.contains("'--sample_names' is not available with '--download_method fastq-dl'") } }
+            )
+        }
+    }
+
+    test("sraCheckSampleNames: field missing from --ena_metadata_fields is rejected") {
+
+        function "sraCheckSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = [[accession: 'SRR1', name: '{collection_date}_{run_accession}', sample: '{geo_sample|library_name}']]
+                input[1] = 'ftp'
+                input[2] = 'run_accession,experiment_accession,library_layout,fastq_ftp,fastq_md5'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert (function.stdout + function.stderr).any { line -> line.contains("not in '--ena_metadata_fields': collection_date, library_name") } }
+            )
+        }
+    }
+
+    test("sraCheckSampleNames: valid combination passes") {
+
+        function "sraCheckSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = [[accession: 'SRR1', name: '{collection_date}_{run_accession}', sample: '{geo_sample|ncbi_scientific_name}']]
+                input[1] = 'sratools'
+                input[2] = 'run_accession, experiment_accession,library_layout,fastq_ftp,fastq_md5,Collection_Date'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success }
+            )
+        }
+    }
+
+    test("sraCheckSampleNames: unset passes with fastq-dl") {
+
+        function "sraCheckSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = []
+                input[1] = 'fastq-dl'
+                input[2] = null
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success }
+            )
+        }
+    }
+}

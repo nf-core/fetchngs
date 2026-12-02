@@ -45,8 +45,8 @@ workflow CHANNEL_SRA_CREATE_CSV {
 // FUNCTIONS
 
 def buildPipelineMap(meta, pipeline, strandedness) {
-    def sample = "${meta.id.toString().split('_')[0..-2].join('_')}"
-    def metadata = meta.subMap(meta.keySet() - ['id', 'md5_1', 'md5_2', 'single_end', 'fastq_1', 'fastq_2'])
+    def sample = meta.sample_label ?: "${meta.id.toString().split('_')[0..-2].join('_')}"
+    def metadata = meta.subMap(meta.keySet() - ['id', 'md5_1', 'md5_2', 'single_end', 'fastq_1', 'fastq_2', 'sample_name', 'sample_label'])
     if (pipeline == 'mag') {
         return [sample: sample] + buildMagColumns(meta) + metadata
     }

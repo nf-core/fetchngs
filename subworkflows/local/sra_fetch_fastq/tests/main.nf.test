@@ -24,6 +24,7 @@ nextflow_workflow {
                 input[3] = 'ftp'
                 input[4] = ''
                 input[5] = true
+                input[6] = []
                 """
             }
         }
@@ -51,6 +52,7 @@ nextflow_workflow {
                 input[3] = 'ftp'
                 input[4] = ''
                 input[5] = false
+                input[6] = []
                 """
             }
         }
