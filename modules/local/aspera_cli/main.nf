@@ -19,6 +19,7 @@ process ASPERA_CLI {
 
     script:
     def args = task.ext.args ?: ''
+    def prefix = task.ext.prefix ?: "${meta.id}"
     if (meta.single_end) {
         """
         export GEM_HOME="\${GEM_HOME:-/usr/local/share/rubygems}"
@@ -37,10 +38,10 @@ process ASPERA_CLI {
             ${args} \\
             -i "\$BYPASS_KEY" \\
             ${user}@${fastq[0]} \\
-            ${meta.id}.fastq.gz
+            ${prefix}.fastq.gz
 
-        echo "${meta.md5_1}  ${meta.id}.fastq.gz" > ${meta.id}.fastq.gz.md5
-        md5sum -c ${meta.id}.fastq.gz.md5
+        echo "${meta.md5_1}  ${prefix}.fastq.gz" > ${prefix}.fastq.gz.md5
+        md5sum -c ${prefix}.fastq.gz.md5
         """
     }
     else {
@@ -61,35 +62,36 @@ process ASPERA_CLI {
             ${args} \\
             -i "\$BYPASS_KEY" \\
             ${user}@${fastq[0]} \\
-            ${meta.id}_1.fastq.gz
+            ${prefix}_1.fastq.gz
 
-        echo "${meta.md5_1}  ${meta.id}_1.fastq.gz" > ${meta.id}_1.fastq.gz.md5
-        md5sum -c ${meta.id}_1.fastq.gz.md5
+        echo "${meta.md5_1}  ${prefix}_1.fastq.gz" > ${prefix}_1.fastq.gz.md5
+        md5sum -c ${prefix}_1.fastq.gz.md5
 
         "\$ASCP" \\
             ${args} \\
             -i "\$BYPASS_KEY" \\
             ${user}@${fastq[1]} \\
-            ${meta.id}_2.fastq.gz
+            ${prefix}_2.fastq.gz
 
-        echo "${meta.md5_2}  ${meta.id}_2.fastq.gz" > ${meta.id}_2.fastq.gz.md5
-        md5sum -c ${meta.id}_2.fastq.gz.md5
+        echo "${meta.md5_2}  ${prefix}_2.fastq.gz" > ${prefix}_2.fastq.gz.md5
+        md5sum -c ${prefix}_2.fastq.gz.md5
         """
     }
 
     stub:
+    def prefix = task.ext.prefix ?: "${meta.id}"
     if (meta.single_end) {
         """
-        echo | gzip > ${meta.id}.fastq.gz
-        touch ${meta.id}.fastq.gz.md5
+        echo | gzip > ${prefix}.fastq.gz
+        touch ${prefix}.fastq.gz.md5
         """
     }
     else {
         """
-        echo | gzip > ${meta.id}_1.fastq.gz
-        echo | gzip > ${meta.id}_2.fastq.gz
-        touch ${meta.id}_1.fastq.gz.md5
-        touch ${meta.id}_2.fastq.gz.md5
+        echo | gzip > ${prefix}_1.fastq.gz
+        echo | gzip > ${prefix}_2.fastq.gz
+        touch ${prefix}_1.fastq.gz.md5
+        touch ${prefix}_2.fastq.gz.md5
         """
     }
 }

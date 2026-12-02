@@ -1,0 +1,253 @@
+nextflow_workflow {
+
+    name "Test workflow: workflows/fetchngs.nf"
+    script "../fetchngs.nf"
+    workflow "FETCHNGS"
+    tag "SRA_SAMPLE_NAMES"
+
+    // Dependencies
+    tag "SRA_IDS_TO_RUNINFO"
+    tag "SRA_RUNINFO_TO_FTP"
+    tag "SRA_NCBI_LOOKUP"
+    tag "SRA_FASTQ_FTP"
+    tag "FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS"
+
+    test("Parameters: --sample_names, ftp, precedence and a shared sample") {
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                input[0] = channel.of(["sra", "SRX9504942"], ["sra", "DRX026011"], ["sra", "SRX6725035"], ["sra", "ERX1234253"])
+                input[1] = "${outputDir}"
+                input[2] = []
+                input[3] = 'ftp'
+                input[4] = ''
+                input[5] = ''
+                input[6] = 'auto'
+                input[7] = 'experiment_accession,run_accession,sample_accession,experiment_alias,run_alias,sample_alias,experiment_title,sample_title,sample_description'
+                input[8] = false
+                input[9] = 'RAW'
+                input[10] = [
+                    [accession: 'GSM4907283', name: '{run_accession}_{geo_sample}_PanCK-ROI009_{scientific_name}_{library_strategy}', sample: '{geo_sample}_PanCK-ROI009'],
+                    [accession: 'SRR13055517', name: '{run_accession}_override-rep1_{library_strategy}', sample: null],
+                    [accession: 'DRX026011', name: '{run_accession}_{experiment_accession}_day0_{library_strategy}', sample: null],
+                    [accession: 'SRP292504', name: '{run_accession}_study-default', sample: null],
+                ]
+                """
+            }
+        }
+
+        then {
+            def metas = workflow.out.sra_metadata.collectEntries { meta -> [(meta.run_accession): meta] }
+            def fastq = { run -> [metas[run].fastq_1, metas[run].fastq_2].findAll { value -> value }.collect { value -> file(value).name } }
+            def samplesheet = path("${outputDir}/ngs/samplesheet/samplesheet.csv").csv().table
+            def samples = (0..<samplesheet.rowCount()).collectEntries { index -> [(samplesheet.row(index).getString('run_accession')): samplesheet.row(index).getString('sample')] }
+            assertAll(
+                { assert workflow.success },
+                { assert fastq('SRR13055517') == ['SRR13055517_override-rep1_OTHER_1.fastq.gz', 'SRR13055517_override-rep1_OTHER_2.fastq.gz'] },
+                { assert ['SRR13055518', 'SRR13055519', 'SRR13055520'].every { run -> fastq(run) == ["${run}_GSM4907283_PanCK-ROI009_Homo_sapiens_OTHER_1.fastq.gz", "${run}_GSM4907283_PanCK-ROI009_Homo_sapiens_OTHER_2.fastq.gz"] } },
+                { assert fastq('DRR028935') == ['DRR028935_DRX026011_day0_RNA-Seq_1.fastq.gz', 'DRR028935_DRX026011_day0_RNA-Seq_2.fastq.gz'] },
+                { assert fastq('ERR1160846') == ['ERX1234253_ERR1160846.fastq.gz'] },
+                { assert fastq('SRR9984183') == ['SRX6725035_SRR9984183.fastq.gz'] },
+                { assert samples == [SRR13055517: 'SRX9504942', SRR13055518: 'GSM4907283_PanCK-ROI009', SRR13055519: 'GSM4907283_PanCK-ROI009', SRR13055520: 'GSM4907283_PanCK-ROI009', DRR028935: 'DRX026011', ERR1160846: 'ERX1234253', SRR9984183: 'SRX6725035'] },
+                { assert metas.SRR13055518.geo_series == 'GSE159787;GSE159788' && metas.SRR9984183.geo_status == 'not_in_geo' },
+                { assert workflow.out.sra_metadata.every { meta -> path(meta.fastq_1).exists() && (meta.single_end || path(meta.fastq_2).exists()) } },
+                { assert path("${outputDir}/ngs/fastq/md5/SRR13055517_override-rep1_OTHER_1.fastq.gz.md5").exists() },
+                { assert path("${outputDir}/ngs/metadata/ncbi_lookup.tsv").exists() },
+                { assert path("${outputDir}/ngs/samplesheet/sample_names_report.tsv").readLines().any { line -> line.contains('SRX9504942: 4 runs in 2 samples') } },
+                { assert path("${outputDir}/ngs/samplesheet/sample_names_report.tsv").readLines().any { line -> line.startsWith('\t\tSRP292504\tstudy\t') && line.contains('\tunused\t') } }
+            )
+        }
+    }
+
+    test("Parameters: --sample_names, sratools") {
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                input[0] = channel.of(["sra", "DRX026011"], ["sra", "SRX6725035"])
+                input[1] = "${outputDir}"
+                input[2] = []
+                input[3] = 'sratools'
+                input[4] = ''
+                input[5] = ''
+                input[6] = 'auto'
+                input[7] = 'experiment_accession,run_accession'
+                input[8] = false
+                input[9] = 'RAW'
+                input[10] = [
+                    [accession: 'DRX026011', name: '{run_accession}_{experiment_accession}_day0_{library_strategy}', sample: null],
+                    [accession: 'SRR9984183', name: '{run_accession}_{scientific_name}_{library_strategy}', sample: null],
+                ]
+                """
+            }
+        }
+
+        then {
+            def metas = workflow.out.sra_metadata.collectEntries { meta -> [(meta.run_accession): meta] }
+            assertAll(
+                { assert workflow.success },
+                { assert file(metas.DRR028935.fastq_1).name == 'DRR028935_DRX026011_day0_RNA-Seq_1.fastq.gz' },
+                { assert file(metas.DRR028935.fastq_2).name == 'DRR028935_DRX026011_day0_RNA-Seq_2.fastq.gz' },
+                { assert file(metas.SRR9984183.fastq_1).name == 'SRR9984183_Defluviitaleaceae_bacterium_WGS.fastq.gz' },
+                { assert workflow.out.sra_metadata.every { meta -> path(meta.fastq_1).exists() && (meta.single_end || path(meta.fastq_2).exists()) } },
+                { assert !path("${outputDir}/ngs/metadata/ncbi_lookup.tsv").exists() }
+            )
+        }
+    }
+
+    test("Parameters: --sample_names preview with custom fields and --nf_core_pipeline rnaseq") {
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                input[0] = channel.of(["sra", "SRX6725035"], ["sra", "ERX1234253"])
+                input[1] = "${outputDir}"
+                input[2] = []
+                input[3] = 'ftp'
+                input[4] = 'run_accession,experiment_accession,library_layout,fastq_ftp,fastq_md5,study_accession,secondary_study_accession,sample_accession,sample_alias,library_strategy,collection_date'
+                input[5] = 'rnaseq'
+                input[6] = 'auto'
+                input[7] = 'experiment_accession,run_accession,sample_alias'
+                input[8] = true
+                input[9] = 'RAW'
+                input[10] = [
+                    [accession: 'PRJNA560329', name: '{collection_date}_{run_accession}', sample: '{collection_date}'],
+                    [accession: 'ERP012803', name: '{run_accession}_{sample_alias}', sample: null],
+                ]
+                """
+            }
+        }
+
+        then {
+            def metas = workflow.out.sra_metadata.collectEntries { meta -> [(meta.run_accession): meta] }
+            def samplesheet = path("${outputDir}/ngs/samplesheet/samplesheet.csv").readLines()
+            assertAll(
+                { assert workflow.success },
+                { assert metas.SRR9984183.subMap(['sample_name', 'sample_label']) == [sample_name: '2016-02-01_SRR9984183', sample_label: '2016-02-01'] },
+                { assert metas.ERR1160846.subMap(['sample_name', 'sample_label']) == [sample_name: 'ERR1160846_qiita_sid_10317_10317_BLANK_93_3E_r22', sample_label: 'ERX1234253'] },
+                { assert samplesheet[0].startsWith('"sample","fastq_1","fastq_2","strandedness"') },
+                { assert samplesheet.drop(1).collect { line -> line.tokenize(',')[0] }.sort() == ['"2016-02-01"', '"ERX1234253"'] },
+                { assert !path("${outputDir}/ngs/fastq").exists() }
+            )
+        }
+    }
+
+    test("Parameters: --sample_names preview with GEO and NCBI fields (Pu 2026)") {
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                input[0] = channel.of(["sra", "SRX28330712"], ["sra", "SRX28510237"])
+                input[1] = "${outputDir}"
+                input[2] = []
+                input[3] = 'ftp'
+                input[4] = ''
+                input[5] = ''
+                input[6] = 'auto'
+                input[7] = 'experiment_accession,run_accession'
+                input[8] = true
+                input[9] = 'RAW'
+                input[10] = [
+                    [accession: 'PRJNA1248880', name: '{run_accession}_{geo_sample|experiment_accession}_{geo_title|library_name}_{scientific_name|ncbi_scientific_name}_{library_strategy}', sample: '{geo_sample|experiment_accession}_{geo_title|library_name}'],
+                    [accession: 'PRJNA1253085', name: '{run_accession}_{geo_sample|experiment_accession}_{geo_title|library_name}_{scientific_name|ncbi_scientific_name}_{library_strategy}', sample: '{geo_sample|experiment_accession}_{geo_title|library_name}'],
+                ]
+                """
+            }
+        }
+
+        then {
+            def metas = workflow.out.sra_metadata.collectEntries { meta -> [(meta.run_accession): meta] }
+            assertAll(
+                { assert workflow.success },
+                { assert metas.SRR33065714.sample_name == 'SRR33065714_GSM8901026_HFL-1_GFP_replicate_1_Homo_sapiens_RNA-Seq' },
+                { assert metas.SRR33065714.sample_label == 'GSM8901026_HFL-1_GFP_replicate_1' },
+                { assert metas.SRR33264540.sample_name == 'SRR33264540_SRX28510237_C1_ATAC_Homo_sapiens_ATAC-seq' },
+                { assert metas.SRR33264540.sample_label == 'SRX28510237_C1_ATAC' }
+            )
+        }
+    }
+
+    test("Parameters: --sample_names name collision stops before any download") {
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                input[0] = channel.of(["sra", "SRX9504942"])
+                input[1] = "${outputDir}"
+                input[2] = []
+                input[3] = 'ftp'
+                input[4] = ''
+                input[5] = ''
+                input[6] = 'auto'
+                input[7] = 'experiment_accession,run_accession'
+                input[8] = false
+                input[9] = 'RAW'
+                input[10] = [[accession: 'SRX9504942', name: 'PanCK-ROI009', sample: null]]
+                """
+            }
+        }
+
+        then {
+            def report = path("${outputDir}/ngs/samplesheet/sample_names_report.tsv").readLines()
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.errorReport.contains('sample name problem(s)') },
+                { assert report.count { line -> line.split('\t', -1)[7] == 'problem' } == 4 },
+                { assert !path("${outputDir}/ngs/fastq").exists() },
+                { assert !path("${outputDir}/ngs/samplesheet/samplesheet.csv").exists() }
+            )
+        }
+    }
+
+    test("Parameters: --sample_names shared sample with different assays stops the run") {
+
+        when {
+            params {
+                outdir = "${outputDir}"
+            }
+            workflow {
+                """
+                input[0] = channel.of(["sra", "DRX026011"], ["sra", "SRX6725035"])
+                input[1] = "${outputDir}"
+                input[2] = []
+                input[3] = 'ftp'
+                input[4] = ''
+                input[5] = ''
+                input[6] = 'auto'
+                input[7] = 'experiment_accession,run_accession'
+                input[8] = true
+                input[9] = 'RAW'
+                input[10] = [
+                    [accession: 'DRX026011', name: '{run_accession}', sample: 'shared'],
+                    [accession: 'SRX6725035', name: '{run_accession}', sample: 'shared'],
+                ]
+                """
+            }
+        }
+
+        then {
+            def report = path("${outputDir}/ngs/samplesheet/sample_names_report.tsv").text
+            assertAll(
+                { assert workflow.failed },
+                { assert report.contains('sample shared has RNA-Seq and WGS runs') },
+                { assert report.contains('sample shared mixes single-end and paired-end runs') }
+            )
+        }
+    }
+}

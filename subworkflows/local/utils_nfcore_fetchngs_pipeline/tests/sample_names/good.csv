@@ -1,0 +1,3 @@
+accession,name,sample
+SRR1,{run_accession}_liver,
+SRX2,0001,{geo_sample|experiment_accession}_x

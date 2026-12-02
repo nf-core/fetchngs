@@ -1,0 +1,3 @@
+accession,name,sample
+DRX026011,{run_accession}_day0_{library_strategy},day0
+SRR9984183,{run_accession}_{scientific_name}_{library_strategy},

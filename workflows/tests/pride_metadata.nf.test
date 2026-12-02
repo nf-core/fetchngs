@@ -24,6 +24,7 @@ nextflow_workflow {
                 input[7] = ''
                 input[8] = true
                 input[9] = 'RAW'
+                input[10] = []
                 """
             }
         }

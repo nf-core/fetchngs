@@ -1,0 +1,199 @@
+nextflow_function {
+
+    name "Test Functions: --sample_names"
+    script "subworkflows/local/utils_nfcore_fetchngs_pipeline/main.nf"
+    tag "UTILS_NFCORE_FETCHNGS_PIPELINE"
+
+    test("sraReadSampleNames: CSV, empty sample cell, numeric-looking name") {
+
+        function "sraReadSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = '${projectDir}/subworkflows/local/utils_nfcore_fetchngs_pipeline/tests/sample_names/good.csv'
+                input[1] = '${projectDir}/assets/schema_sample_names.json'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [
+                    [accession: 'SRR1', name: '{run_accession}_liver', sample: null],
+                    [accession: 'SRX2', name: '0001', sample: '{geo_sample|experiment_accession}_x'],
+                ] }
+            )
+        }
+    }
+
+    test("sraReadSampleNames: TSV without a sample column") {
+
+        function "sraReadSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = '${projectDir}/subworkflows/local/utils_nfcore_fetchngs_pipeline/tests/sample_names/good.tsv'
+                input[1] = '${projectDir}/assets/schema_sample_names.json'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [[accession: 'GSM1053451', name: '{run_accession}_{geo_sample}_P0-ESC-serum', sample: null]] }
+            )
+        }
+    }
+
+    test("sraReadSampleNames: UTF-8 BOM and CRLF") {
+
+        function "sraReadSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = '${projectDir}/subworkflows/local/utils_nfcore_fetchngs_pipeline/tests/sample_names/bom_crlf.csv'
+                input[1] = '${projectDir}/assets/schema_sample_names.json'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [[accession: 'SRR1', name: 'n1', sample: null], [accession: 'SRR2', name: 'n2', sample: null]] }
+            )
+        }
+    }
+
+    test("sraReadSampleNames: unset") {
+
+        function "sraReadSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = null
+                input[1] = '${projectDir}/assets/schema_sample_names.json'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result == [] }
+            )
+        }
+    }
+
+    test("sraReadSampleNames: '.', space, leading '-' and a malformed chain fail") {
+
+        function "sraReadSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = '${projectDir}/subworkflows/local/utils_nfcore_fetchngs_pipeline/tests/sample_names/bad_name.csv'
+                input[1] = '${projectDir}/assets/schema_sample_names.json'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert (function.stdout + function.stderr).any { line -> line.contains("Entry 1: Error for field 'name' (P0.ESC)") } },
+                { assert (function.stdout + function.stderr).any { line -> line.contains("Entry 2: Error for field 'name' (P0 ESC)") } },
+                { assert (function.stdout + function.stderr).any { line -> line.contains("Entry 3: Error for field 'name' (-ctrl)") } },
+                { assert (function.stdout + function.stderr).any { line -> line.contains("Entry 4: Error for field 'name'") } }
+            )
+        }
+    }
+
+    test("sraReadSampleNames: PXD, GSE and lower-case accessions fail") {
+
+        function "sraReadSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = '${projectDir}/subworkflows/local/utils_nfcore_fetchngs_pipeline/tests/sample_names/bad_accession.csv'
+                input[1] = '${projectDir}/assets/schema_sample_names.json'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert (function.stdout + function.stderr).count { line -> line.contains("Error for field 'accession'") } == 3 }
+            )
+        }
+    }
+
+    test("sraReadSampleNames: duplicate accession fails") {
+
+        function "sraReadSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = '${projectDir}/subworkflows/local/utils_nfcore_fetchngs_pipeline/tests/sample_names/duplicate.csv'
+                input[1] = '${projectDir}/assets/schema_sample_names.json'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert (function.stdout + function.stderr).any { line -> line.contains('Detected duplicate entries: [accession:SRR1]') } }
+            )
+        }
+    }
+
+    test("sraReadSampleNames: missing name column fails") {
+
+        function "sraReadSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = '${projectDir}/subworkflows/local/utils_nfcore_fetchngs_pipeline/tests/sample_names/missing_name.csv'
+                input[1] = '${projectDir}/assets/schema_sample_names.json'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.failed }
+            )
+        }
+    }
+
+    test("sraReadSampleNames: header only fails") {
+
+        function "sraReadSampleNames"
+
+        when {
+            function {
+                """
+                input[0] = '${projectDir}/subworkflows/local/utils_nfcore_fetchngs_pipeline/tests/sample_names/header_only.csv'
+                input[1] = '${projectDir}/assets/schema_sample_names.json'
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert function.failed }
+            )
+        }
+    }
+}

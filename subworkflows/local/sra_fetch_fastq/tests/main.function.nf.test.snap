@@ -1,0 +1,22 @@
+{
+    "resolveSampleNames: Ficz 2013 names match expected.tsv": {
+        "content": [
+            "run_accession\texperiment_accession\tkey\tlevel\tname_template\tname\tsample\tstatus\tmessage\nSRR633412\tSRX210593\tGSM1053451\tsample\t{run_accession}_{sample_alias}_P0-ESC-serum_{scientific_name}_{library_strategy}\tSRR633412_GSM1053451_P0-ESC-serum_Mus_musculus_RNA-Seq\tSRX210593\tnamed\t\nSRR633413\tSRX210594\tSRX210594\texperiment\t{run_accession}_{experiment_accession}_Serum-P12-rep1_{scientific_name}_{library_strategy}\tSRR633413_SRX210594_Serum-P12-rep1_Mus_musculus_RNA-Seq\tSRX210594\tnamed\t\nSRR633414\tSRX210595\tSRR633414\trun\t{run_accession}_{sample_alias}_Serum-P12-rep2_{scientific_name}_{library_strategy}\tSRR633414_GSM1053453_Serum-P12-rep2_Mus_musculus_RNA-Seq\tSRX210595\tnamed\t\n"
+        ],
+        "timestamp": "2026-12-01T22:35:37.380138",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    },
+    "resolveSampleNames: precedence, sample column, unused and split warnings": {
+        "content": [
+            "run_accession\texperiment_accession\tkey\tlevel\tname_template\tname\tsample\tstatus\tmessage\nSRR13055517\tSRX9504942\tSRR13055517\trun\t{run_accession}_override-rep1_{library_strategy}\tSRR13055517_override-rep1_OTHER\tSRX9504942\tnamed\t\nSRR13055518\tSRX9504942\tGSM4907283\tsample\t{run_accession}_{geo_sample}_PanCK-ROI009_{scientific_name}_{library_strategy}\tSRR13055518_GSM4907283_PanCK-ROI009_Homo_sapiens_OTHER\tGSM4907283_PanCK-ROI009\tnamed\t\nSRR13055519\tSRX9504942\tGSM4907283\tsample\t{run_accession}_{geo_sample}_PanCK-ROI009_{scientific_name}_{library_strategy}\tSRR13055519_GSM4907283_PanCK-ROI009_Homo_sapiens_OTHER\tGSM4907283_PanCK-ROI009\tnamed\t\nSRR13055520\tSRX9504942\tGSM4907283\tsample\t{run_accession}_{geo_sample}_PanCK-ROI009_{scientific_name}_{library_strategy}\tSRR13055520_GSM4907283_PanCK-ROI009_Homo_sapiens_OTHER\tGSM4907283_PanCK-ROI009\tnamed\t\nSRR9984183\tSRX6725035\t\t\t\tSRX6725035_SRR9984183\tSRX6725035\tdefault\t\n\t\tSRP292504\tstudy\t{run_accession}_study-default\t\t\tunused\tmore specific rows named all its runs\n\t\t\t\t\t\t\twarning\tSRX9504942: 4 runs in 2 samples\n\t\t\t\t\t\t\twarning\tSRP292504 matched runs but more specific rows named all of them\n"
+        ],
+        "timestamp": "2026-12-01T22:35:55.017279",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}
