@@ -67,12 +67,13 @@ Via a single file of ids, provided one-per-line (see [example input file](https:
 
 1. Resolve database ids back to appropriate experiment-level ids and to be compatible with the [ENA API](https://ena-docs.readthedocs.io/en/latest/retrieval/programmatic-access.html)
 2. Fetch extensive id metadata via ENA API
-3. Download FastQ files:
+3. Optionally name FastQ files and samples from a `--sample_names` file of accessions and name templates, looking up GSMs at NCBI GEO
+4. Download FastQ files:
    - If direct download links are available from the ENA API:
      - Fetch in parallel via `wget` and perform `md5sum` check (`--download_method ftp`; default).
      - Fetch in parallel via `aspera-cli` and perform `md5sum` check. Use `--download_method aspera` to force this behaviour.
    - Otherwise use [`sra-tools`](https://github.com/ncbi/sra-tools) to download `.sra` files and convert them to FastQ. Use `--download_method sratools` to force this behaviour.
-4. Collate id metadata and paths to FastQ files in a single samplesheet
+5. Collate id metadata and paths to FastQ files in a single samplesheet
 
 ### PRIDE ids
 
