@@ -142,7 +142,7 @@ nextflow_workflow {
         }
     }
 
-    test("Parameters: --sample_names preview with GEO and NCBI fields (Pu 2026)") {
+    test("Parameters: --sample_names preview with GEO and NCBI fields (PRJNA1248880, PRJNA1253085)") {
 
         when {
             params {

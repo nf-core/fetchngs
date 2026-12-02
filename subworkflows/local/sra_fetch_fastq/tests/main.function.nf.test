@@ -7,7 +7,7 @@ nextflow_function {
     tag "subworkflows_local"
     tag "sra_fetch_fastq"
 
-    test("resolveSampleNames: Ficz 2013 names match expected.tsv") {
+    test("resolveSampleNames: GSM, experiment and run keys name three single-end runs") {
 
         function "resolveSampleNames"
 

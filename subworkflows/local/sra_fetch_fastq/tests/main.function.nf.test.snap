@@ -1,5 +1,5 @@
 {
-    "resolveSampleNames: Ficz 2013 names match expected.tsv": {
+    "resolveSampleNames: GSM, experiment and run keys name three single-end runs": {
         "content": [
             "run_accession\texperiment_accession\tkey\tlevel\tname_template\tname\tsample\tstatus\tmessage\nSRR633412\tSRX210593\tGSM1053451\tsample\t{run_accession}_{sample_alias}_P0-ESC-serum_{scientific_name}_{library_strategy}\tSRR633412_GSM1053451_P0-ESC-serum_Mus_musculus_RNA-Seq\tSRX210593\tnamed\t\nSRR633413\tSRX210594\tSRX210594\texperiment\t{run_accession}_{experiment_accession}_Serum-P12-rep1_{scientific_name}_{library_strategy}\tSRR633413_SRX210594_Serum-P12-rep1_Mus_musculus_RNA-Seq\tSRX210594\tnamed\t\nSRR633414\tSRX210595\tSRR633414\trun\t{run_accession}_{sample_alias}_Serum-P12-rep2_{scientific_name}_{library_strategy}\tSRR633414_GSM1053453_Serum-P12-rep2_Mus_musculus_RNA-Seq\tSRX210595\tnamed\t\n"
         ],
