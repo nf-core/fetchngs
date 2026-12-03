@@ -35,6 +35,7 @@ workflow FETCHNGS {
     sample_mapping_fields
     skip_fastq_download
     proteomics_file_categories
+    sample_names // val: rows of --sample_names as maps, or []
 
     main:
 
@@ -61,7 +62,7 @@ workflow FETCHNGS {
     //
     // SUBWORKFLOW: Get run metadata and download FastQ files for SRA / ENA / DDBJ / GEO ids
     //
-    SRA_FETCH_FASTQ(ch_ids.sra, ngs_outdir, dbgap_key, download_method, ena_metadata_fields, skip_fastq_download)
+    SRA_FETCH_FASTQ(ch_ids.sra, ngs_outdir, dbgap_key, download_method, ena_metadata_fields, skip_fastq_download, sample_names)
     ch_sra_metadata = SRA_FETCH_FASTQ.out.metadata
 
     //

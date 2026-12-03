@@ -1,0 +1,64 @@
+nextflow_process {
+
+    name "Test process: SRA_NCBI_LOOKUP"
+    script "../main.nf"
+    process "SRA_NCBI_LOOKUP"
+
+    tag "modules"
+    tag "modules_local"
+    tag "sra_ncbi_lookup"
+
+    test("Should look up GEO samples and NCBI organisms") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    ['SRR13055517', 'SRX9504942'],
+                    ['SRR33065714', 'SRX28330712'],
+                    ['SRR33264540', 'SRX28510237'],
+                    ['SRR633412', 'SRX210593'],
+                    ['SRR9984183', 'SRX6725035'],
+                ]
+                """
+            }
+        }
+
+        then {
+            def lines = path(process.out.tsv[0]).readLines()
+            def header = lines[0].split('\t', -1).toList()
+            def rows = lines.drop(1).collect { line -> [header, line.split('\t', -1).toList()].transpose().collectEntries() }.collectEntries { row -> [(row.run_accession): row] }
+            // GEO titles can be curated, so only stable fields are checked
+            assertAll(
+                { assert process.success },
+                { assert header == ['run_accession', 'experiment_accession', 'geo_status', 'geo_sample', 'geo_series', 'geo_title', 'geo_organism', 'ncbi_scientific_name'] },
+                { assert rows.SRR33065714.subMap(['geo_status', 'geo_sample', 'geo_series', 'ncbi_scientific_name']) == [geo_status: 'found', geo_sample: 'GSM8901026', geo_series: 'GSE294253', ncbi_scientific_name: 'Homo sapiens'] },
+                { assert rows.SRR13055517.subMap(['geo_status', 'geo_sample', 'geo_series']) == [geo_status: 'found', geo_sample: 'GSM4907283', geo_series: 'GSE159787;GSE159788'] },
+                { assert rows.SRR13055517.geo_organism.split(';').size() == 2 },
+                { assert rows.SRR633412.subMap(['geo_status', 'geo_sample']) == [geo_status: 'found', geo_sample: 'GSM1053451'] },
+                { assert rows.SRR33264540.subMap(['geo_status', 'geo_sample', 'ncbi_scientific_name']) == [geo_status: 'not_in_geo', geo_sample: '', ncbi_scientific_name: 'Homo sapiens'] },
+                { assert rows.SRR9984183.subMap(['geo_status', 'ncbi_scientific_name']) == [geo_status: 'not_in_geo', ncbi_scientific_name: 'Defluviitaleaceae bacterium'] }
+            )
+        }
+    }
+
+    test("Should run the offline self-test - stub") {
+        options '-stub'
+
+        when {
+            process {
+                """
+                input[0] = [['SRR13055517', 'SRX9504942']]
+                """
+            }
+        }
+
+        then {
+            // The stub fails if the self-test fails
+            assertAll(
+                { assert process.success },
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+    }
+}

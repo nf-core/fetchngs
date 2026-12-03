@@ -1,0 +1,52 @@
+name: sra_ncbi_lookup
+description: Look up the GEO sample, series, title and organism, and the NCBI SRA organism, of SRA / ENA / DDBJ runs
+keywords:
+  - sra
+  - geo
+  - ncbi
+  - metadata
+tools:
+  - python:
+      description: General-purpose programming language
+      homepage: https://www.python.org/
+      documentation: https://docs.python.org/3/
+      licence:
+        - "PSF-2.0"
+input:
+  - runs:
+      type: list
+      description: >
+        List of [ run_accession, experiment_accession ] pairs
+output:
+  tsv:
+    - ncbi_lookup.tsv:
+        type: file
+        description: >
+          TSV with one row per run: run_accession, experiment_accession, geo_status,
+          geo_sample, geo_series, geo_title, geo_organism, ncbi_scientific_name
+        pattern: "ncbi_lookup.tsv"
+  versions_python:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The name of the tool
+      - python --version | sed "s/Python //g":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - ${task.process}:
+          type: string
+          description: The name of the process
+      - python:
+          type: string
+          description: The name of the tool
+      - python --version | sed "s/Python //g":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@FelixKrueger"
+maintainers:
+  - "@FelixKrueger"

@@ -1,0 +1,30 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/nf-core/fetchngs/master/assets/schema_sample_names.json",
+    "title": "nf-core/fetchngs pipeline - params.sample_names schema",
+    "description": "Schema for the file provided with params.sample_names",
+    "type": "array",
+    "minItems": 1,
+    "uniqueEntries": ["accession"],
+    "items": {
+        "type": "object",
+        "properties": {
+            "accession": {
+                "type": "string",
+                "pattern": "^((SR|ER|DR)[RXSP]|SAM(N|EA|D)|PRJ(NA|EB|DB)|GSM)\\d+$",
+                "errorMessage": "Accession must be a run (SRR/ERR/DRR), experiment (SRX/ERX/DRX), sample (SAMN/SAMEA/SAMD, SRS/ERS/DRS, GSM) or study (SRP/ERP/DRP, PRJNA/PRJEB/PRJDB) accession"
+            },
+            "name": {
+                "type": "string",
+                "pattern": "^(?:[A-Za-z0-9]|\\{[a-z0-9_]+(?:\\|[a-z0-9_]+)*\\})(?:[A-Za-z0-9_-]|\\{[a-z0-9_]+(?:\\|[a-z0-9_]+)*\\})*$",
+                "errorMessage": "Name may only contain A-Z, a-z, 0-9, '_', '-' and {field} or {field|field} placeholders, and must start with a letter, a digit or a placeholder"
+            },
+            "sample": {
+                "type": "string",
+                "pattern": "^(?:[A-Za-z0-9]|\\{[a-z0-9_]+(?:\\|[a-z0-9_]+)*\\})(?:[A-Za-z0-9_-]|\\{[a-z0-9_]+(?:\\|[a-z0-9_]+)*\\})*$",
+                "errorMessage": "Sample may only contain A-Z, a-z, 0-9, '_', '-' and {field} or {field|field} placeholders, and must start with a letter, a digit or a placeholder"
+            }
+        },
+        "required": ["accession", "name"]
+    }
+}
