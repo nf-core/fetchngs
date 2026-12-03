@@ -52,4 +52,54 @@ nextflow_process {
             )
         }
     }
+
+    test("Should name files and md5 files by meta.sample_name") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'SRX9626017_SRR13191702', sample_name:'SRR13191702_gut-amplicon', single_end:false, md5_1: '89c5be920021a035084d8aeb74f32df7', md5_2: '56271be38a80db78ef3bdfc5d9909b98' ], // meta map
+                    [
+                        'ftp.sra.ebi.ac.uk/vol1/fastq/SRR131/002/SRR13191702/SRR13191702_1.fastq.gz',
+                        'ftp.sra.ebi.ac.uk/vol1/fastq/SRR131/002/SRR13191702/SRR13191702_2.fastq.gz'
+                    ]
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert process.out.fastq[0][1].collect { fastq -> file(fastq).name } == ['SRR13191702_gut-amplicon_1.fastq.gz', 'SRR13191702_gut-amplicon_2.fastq.gz'] },
+                { assert process.out.md5[0][1].collect { md5 -> file(md5).name } == ['SRR13191702_gut-amplicon_1.fastq.gz.md5', 'SRR13191702_gut-amplicon_2.fastq.gz.md5'] },
+                { assert path(process.out.md5[0][1][0]).text.trim().endsWith('  SRR13191702_gut-amplicon_1.fastq.gz') }
+            )
+        }
+    }
+
+    test("Should name files by meta.sample_name - stub") {
+        options '-stub'
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'SRX9984183_SRR9984183', sample_name:'SRR9984183_bin131', single_end:true, md5_1: 'x' ], // meta map
+                    [ 'ftp.sra.ebi.ac.uk/vol1/fastq/SRR998/003/SRR9984183/SRR9984183.fastq.gz' ]
+                ]
+                """
+            }
+        }
+
+        then {
+            // The prefix comes from conf/modules.config, as in a pipeline run
+            assertAll(
+                { assert process.success },
+                { assert file(process.out.fastq[0][1]).name == 'SRR9984183_bin131.fastq.gz' },
+                { assert file(process.out.md5[0][1]).name == 'SRR9984183_bin131.fastq.gz.md5' }
+            )
+        }
+    }
 }

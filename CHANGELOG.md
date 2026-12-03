@@ -8,11 +8,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Enhancements & fixes
 
 - [PR #400](https://github.com/nf-core/fetchngs/pull/400) - Back to dev
-- [PR #401](https://github.com/nf-core/fetchngs/pull/401) - Render metro map with nf-metro 2.1.0
+- [PR #402](https://github.com/nf-core/fetchngs/pull/402) - Render metro map with nf-metro 2.1.0
 - [PR #403](https://github.com/nf-core/fetchngs/pull/403) - Replace removed `cgi` module in `sra_ids_to_runinfo.py` and update `SRA_IDS_TO_RUNINFO` to Python 3.13.7
 - [PR #408](https://github.com/nf-core/fetchngs/pull/408) - Move module configs into `conf/modules.config` and respect `publish_dir_mode` for `FASTQDL` outputs
 - [PR #409](https://github.com/nf-core/fetchngs/pull/409) - Move SRA download steps into a `SRA_FETCH_FASTQ` subworkflow
-- [PR #411](https://github.com/nf-core/fetchngs/pull/XXX) - Request 1 CPU and 1 GB for `SRA_FASTQ_FTP` instead of 2 CPUs and 12 GB, so the pipeline runs on machines with less than 12 GB of memory ([#407](https://github.com/nf-core/fetchngs/issues/407))
+- [PR #410](https://github.com/nf-core/fetchngs/pull/410) - Route input ids to a subworkflow by their source, defined in `assets/schema_input.json`
+- [PR #411](https://github.com/nf-core/fetchngs/pull/411) - Request 1 CPU and 1 GB for `SRA_FASTQ_FTP` instead of 2 CPUs and 12 GB, so the pipeline runs on machines with less than 12 GB of memory ([#407](https://github.com/nf-core/fetchngs/issues/407))
+- [PR #412](https://github.com/nf-core/fetchngs/pull/412) - Template update for nf-core/tools v4.2.1
+- [PR #417](https://github.com/nf-core/fetchngs/pull/417) - Publish SRA outputs under `ngs/`: `fastq/`, `metadata/`, `samplesheet/` and `custom/` have moved to `ngs/fastq/`, `ngs/metadata/`, `ngs/samplesheet/` and `ngs/custom/`.
+- [PR #418](https://github.com/nf-core/fetchngs/pull/418) - Update aspera-cli to 4.28.0
+- [PR #419](https://github.com/nf-core/fetchngs/pull/419) - Template update for nf-core/tools v4.2.2
+- [PR #421](https://github.com/nf-core/fetchngs/pull/421) - Fetch file metadata for PRIDE ids, published under `proteomics/metadata/`
+- [PR #422](https://github.com/nf-core/fetchngs/pull/422) - Download files of PRIDE projects
+- [PR #426](https://github.com/nf-core/fetchngs/pull/426) - `--nf_core_pipeline mag` writes the columns nf-core/mag 5.x reads: `run`, `group` (the study accession), `short_reads_1/2` and `short_reads_platform` from `instrument_platform`; Oxford Nanopore and PacBio runs go in `long_reads` ([#401](https://github.com/nf-core/fetchngs/issues/401)) (by @vagkaratzas)
+- [PR #428](https://github.com/nf-core/fetchngs/pull/428) - The `--input` error message says the file holds one identifier per line, with no header or other columns ([#420](https://github.com/nf-core/fetchngs/issues/420)) (by @vagkaratzas)
+- [PR #430](https://github.com/nf-core/fetchngs/pull/430) - Add `--sample_names` to name downloaded FastQ files and samplesheet samples from a CSV of accessions and name templates, looking up GSMs in NCBI GEO ([#425](https://github.com/nf-core/fetchngs/issues/425))
 
 ## [[1.13.0](https://github.com/nf-core/fetchngs/releases/tag/1.13.0)] - 2026-09-15
 

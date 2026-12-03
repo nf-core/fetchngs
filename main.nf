@@ -18,6 +18,8 @@
 include { FETCHNGS                } from './workflows/fetchngs'
 include { PIPELINE_INITIALISATION } from './subworkflows/local/utils_nfcore_fetchngs_pipeline'
 include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_fetchngs_pipeline'
+include { sraCheckSampleNames     } from './subworkflows/local/sra_fetch_fastq'
+include { sraReadSampleNames      } from './subworkflows/local/utils_nfcore_fetchngs_pipeline'
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     NAMED WORKFLOWS FOR PIPELINE
@@ -29,9 +31,13 @@ include { PIPELINE_COMPLETION     } from './subworkflows/local/utils_nfcore_fetc
 //
 workflow NFCORE_FETCHNGS {
     take:
-    ids // channel: database ids read in from --input
+    ids // channel: [ val(source), val(id) ] database ids read in from --input
 
     main:
+    // Read here so its rows are a plain value when the workflow is built
+    def sample_names = sraReadSampleNames(params.sample_names, "${projectDir}/assets/schema_sample_names.json")
+    sraCheckSampleNames(sample_names, params.download_method, params.ena_metadata_fields)
+
     //
     // WORKFLOW: Download FastQ files for SRA / ENA / GEO / DDBJ ids
     //
@@ -45,6 +51,8 @@ workflow NFCORE_FETCHNGS {
         params.nf_core_rnaseq_strandedness ?: 'auto',
         params.sample_mapping_fields,
         params.skip_fastq_download,
+        params.proteomics_file_categories,
+        sample_names,
     )
 }
 

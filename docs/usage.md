@@ -6,7 +6,7 @@
 
 ## Introduction
 
-The pipeline has been set-up to automatically download and process the raw FastQ files from public repositories. Identifiers can be provided in a file, one-per-line via the `--input` parameter. Currently, the following types of example identifiers are supported:
+The pipeline has been set-up to automatically download and process the raw FastQ files from public repositories. Identifiers can be provided in a file, one-per-line via the `--input` parameter. Currently, the following types of example identifiers are supported for sequencing data:
 
 | `SRA`        | `ENA`        | `DDBJ`       | `GEO`      |
 | ------------ | ------------ | ------------ | ---------- |
@@ -17,6 +17,8 @@ The pipeline has been set-up to automatically download and process the raw FastQ
 | SRP256957    | ERP120836    | DRP004793    |            |
 | SRA1068758   | ERA2420837   | DRA008156    |            |
 | PRJNA625551  | PRJEB37513   | PRJDB4176    |            |
+
+The pipeline infers the source of each id from its format and uses it to decide how the data is fetched, so the input file only contains the ids themselves.
 
 ### SRR / ERR / DRR ids
 
@@ -34,6 +36,16 @@ If you have a GEO accession (found in the data availability section of published
 
 This downloads a text file called `SRR_Acc_List.txt` that can be directly provided to the pipeline once renamed with a .csv extension e.g. `--input SRR_Acc_List.csv`.
 
+### PRIDE ids
+
+[PRIDE](https://www.ebi.ac.uk/pride/) project ids (e.g. `PXD000001`) are also supported and can be mixed with sequencing ids in the same input file. For each PRIDE id, the pipeline fetches the list of files in the project with [pridepy](https://github.com/PRIDE-Archive/pridepy), including file names, categories, sizes and download links, and then downloads the files of the selected categories.
+
+Use `--proteomics_file_categories` to choose which files to download, e.g. `--proteomics_file_categories RAW,PEAK`. The default is `RAW` (raw mass spectrometry files). Available categories are `RAW`, `PEAK`, `SEARCH`, `RESULT`, `SPECTRUM_LIBRARY`, `OTHER` and `FASTA`. SDRF files describing the experimental design are always downloaded if the project has one. If a project has no files in one of the selected categories, the pipeline prints a warning listing the categories that are available.
+
+File categories are assigned by PRIDE when a dataset is submitted, so older projects may list files under a different category than expected, e.g. FASTA databases under `OTHER`. The category of every file can be found in `proteomics/metadata/<id>.files.json`.
+
+`--skip_fastq_download` also applies to PRIDE ids: only the list of files is fetched and no files are downloaded. PRIDE files are always downloaded via FTP; `--download_method` and other parameters for sequencing data, such as `--ena_metadata_fields` and `--nf_core_pipeline`, are ignored for PRIDE ids. Creating a samplesheet for proteomics data is not supported yet.
+
 ### Samplesheet format
 
 As a bonus, the columns in the auto-created samplesheet can be tailored to be accepted out-of-the-box by selected nf-core pipelines, these currently include:
@@ -49,7 +61,50 @@ As a bonus, the columns in the auto-created samplesheet can be tailored to be ac
 
 You can use the `--nf_core_pipeline` parameter to customise this behaviour e.g. `--nf_core_pipeline rnaseq`. More pipelines will be supported in due course as we adopt and standardise samplesheet input across nf-core. It is highly recommended that you double-check that all of the identifiers required by the downstream nf-core pipeline are accurately represented in the samplesheet. For example, the nf-core/atacseq pipeline requires a `replicate` column to be provided in it's input samplehsheet, however, public databases don't reliably hold information regarding replicates so you may need to amend these entries if your samplesheet was created by providing `--nf_core_pipeline atacseq`.
 
+With `--nf_core_pipeline mag`, each run is one row: `run` is the run accession and `group` the study accession (or `0` if `study_accession` is not in `--ena_metadata_fields`). Runs from Oxford Nanopore and PacBio go in `long_reads`, all others in `short_reads_1` and `short_reads_2`, with the platform taken from `instrument_platform`. The ENA does not record whether PacBio reads are HiFi or CLR, so for PacBio runs fill in `long_reads_platform` (`PACBIO_HIFI` or `PACBIO_CLR`) before running nf-core/mag.
+
 From v1.9 of this pipeline the default `strandedness` in the output samplesheet will be set to `auto` when using `--nf_core_pipeline rnaseq`. This will only work with v3.10 onwards of nf-core/rnaseq which permits the auto-detection of strandedness during the pipeline execution. You can change this behaviour with the `--nf_core_rnaseq_strandedness` parameter which is set to `auto` by default.
+
+### Naming samples and FastQ files
+
+By default FastQ files are named `<experiment>_<run>` (e.g. `SRX210593_SRR633412.fastq.gz`) and the samplesheet `sample` column is the experiment accession. With `--sample_names` you can give them readable names when they are downloaded. The file is a CSV or TSV with the columns `accession`, `name` and, optionally, `sample`:
+
+```csv title="names.csv"
+accession,name,sample
+GSM1053451,{run_accession}_{geo_sample}_P0-ESC-serum_{scientific_name}_{library_strategy},
+SRX210594,{run_accession}_{experiment_accession}_Serum-P12-rep1_{scientific_name}_{library_strategy},
+SRR633414,{run_accession}_Serum-P12-rep2_{scientific_name}_{library_strategy},
+```
+
+This names the files `SRR633412_GSM1053451_P0-ESC-serum_Mus_musculus_RNA-Seq.fastq.gz` and so on; paired-end files get the usual `_1` and `_2`, and the `.md5` files follow.
+
+- `accession` is a run (`SRR`/`ERR`/`DRR`), experiment (`SRX`/`ERX`/`DRX`), sample (`SAMN`/`SAMEA`/`SAMD`, `SRS`/`ERS`/`DRS`, `GSM`) or study (`SRP`/`ERP`/`DRP`, `PRJNA`/`PRJEB`/`PRJDB`) accession. A row names every fetched run it matches; when several rows match a run, the most specific one wins (run, then experiment, then sample, then study). GSE ids are not keys: use a study accession or the GSMs. Accession fields that hold several `;`-separated values, as for pooled samples, are not matched. Runs that no row matches keep their default names.
+- `name` and `sample` mix typed text (`A-Z`, `a-z`, `0-9`, `_`, `-`) with metadata fields in braces. Any field in `--ena_metadata_fields` can be used, plus `geo_sample`, `geo_series`, `geo_title`, `geo_organism` and `ncbi_scientific_name` (see below). `{a|b}` uses the first field that is not empty, e.g. `{scientific_name|ncbi_scientific_name}`. Values from the metadata are cleaned: every other character becomes `_`, and terms such as `not applicable` or `missing` count as empty. Typed text is never changed.
+- `name` is the file name and must be unique per run, so a row that matches several runs should contain `{run_accession}`.
+- `sample` is the samplesheet `sample` column. Runs that share a `sample` are merged by downstream pipelines, e.g. technical replicates sequenced on several lanes with `sample` set to `{geo_sample}_liver`. Without `sample`, runs keep their experiment accession.
+- `name` and `sample` can be at most 200 characters.
+
+Examples of `name` templates:
+
+| Row                                                                    | Result                                                               |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `SRR633412,P0-ESC-serum`                                               | `P0-ESC-serum.fastq.gz`                                              |
+| `SRX9504942,{run_accession}_PanCK-ROI009`                              | `SRR13055517_PanCK-ROI009_1.fastq.gz` for each run                   |
+| `SRP017572,{run_accession}_{geo_sample}_{library_strategy}`            | every run of the study, e.g. `SRR633415_GSM1053454_RNA-Seq.fastq.gz` |
+| `PRJNA560329,{collection_date}_{run_accession}` with `collection_date` | `2016-02-01_SRR9984183.fastq.gz`                                     |
+
+`collection_date` is not a default field, so the last example needs it in `--ena_metadata_fields`, together with the required fields and every other field the templates use.
+
+GSM rows and the `geo_*` and `ncbi_*` fields are looked up at NCBI, because the ENA's copy of GEO metadata is often incomplete: GSM rows are matched on the GSM that GEO links to each experiment, not on `sample_alias`. The lookup only runs when the file needs it, and its results are saved in `ngs/metadata/ncbi_lookup.tsv`. Its `geo_status` column is `found`, `not_in_geo`, `not_in_ncbi` (NCBI returned no record), `multiple_gsm` (GEO links the experiment to several GSMs), `link_mismatch` (the GSM's GEO record does not list the experiment) or `gsm_not_found` (NCBI names a GSM that GEO did not return).
+
+The names are checked before any FastQ file is downloaded. Errors in the file itself stop the pipeline when it starts. Problems that need the metadata stop it before the downloads, with every problem listed in `ngs/samplesheet/sample_names_report.tsv`: an empty field, a row that matches no run, two rows of the same level for one run, two runs with the same file name, a name or `sample` longer than 200 characters, a `sample` that mixes single-end and paired-end runs or different `library_strategy` values, or, for runs whose names depend on GEO, a `geo_status` other than `found` or `not_in_geo`, or an `experiment_title` that names a GSM GEO did not return. A `sample` that groups different biosamples is reported as a warning only. A stop also ends any PRIDE downloads of the same pipeline run. To check the names first, run with `--skip_fastq_download`, which writes the samplesheet and the report without downloading anything. Running without `--sample_names` always gives the default names.
+
+Notes:
+
+- With `--sample_names`, downloads start once the metadata of all ids has been fetched.
+- With `-resume`, only runs whose file name changes are downloaded again; runs that keep their default names, and changes to `sample` or to looked-up NCBI values, reuse the downloaded files.
+- `--sample_names` is not available with `--download_method fastq-dl`, which names its files by run accession.
+- With `--download_method sratools`, technical reads are named `<name>_3.fastq.gz` and so on.
 
 ### Accessions with more than 2 FastQ files
 

@@ -11,7 +11,7 @@
 [![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
 
 [![Nextflow](https://img.shields.io/badge/version-%E2%89%A525.10.4-green?style=flat&logo=nextflow&logoColor=white&color=%230DC09D&link=https%3A%2F%2Fnextflow.io)](https://www.nextflow.io/)
-[![nf-core template version](https://img.shields.io/badge/nf--core_template-4.1.0-green?style=flat&logo=nfcore&logoColor=white&color=%2324B064&link=https%3A%2F%2Fnf-co.re)](https://github.com/nf-core/tools/releases/tag/4.1.0)
+[![nf-core template version](https://img.shields.io/badge/nf--core_template-4.2.2-green?style=flat&logo=nfcore&logoColor=white&color=%2324B064&link=https%3A%2F%2Fnf-co.re)](https://github.com/nf-core/tools/releases/tag/4.2.2)
 [![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
 [![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
 [![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
@@ -21,7 +21,7 @@
 
 ## Introduction
 
-**nf-core/fetchngs** is a bioinformatics pipeline to fetch metadata and raw FastQ files from both public databases. At present, the pipeline supports SRA / ENA / DDBJ / GEO ids (see [usage docs](https://nf-co.re/fetchngs/usage#introduction)).
+**nf-core/fetchngs** is a bioinformatics pipeline to fetch metadata and raw data files from public databases. At present, the pipeline supports SRA / ENA / DDBJ / GEO ids for sequencing data and PRIDE ids for proteomics data (see [usage docs](https://nf-co.re/fetchngs/usage#introduction)).
 
 ![nf-core/fetchngs metro map](docs/images/nf-core-fetchngs_metro_map_grey.png)
 
@@ -67,12 +67,18 @@ Via a single file of ids, provided one-per-line (see [example input file](https:
 
 1. Resolve database ids back to appropriate experiment-level ids and to be compatible with the [ENA API](https://ena-docs.readthedocs.io/en/latest/retrieval/programmatic-access.html)
 2. Fetch extensive id metadata via ENA API
-3. Download FastQ files:
+3. Optionally name FastQ files and samples from a `--sample_names` file of accessions and name templates, looking up GSMs at NCBI GEO
+4. Download FastQ files:
    - If direct download links are available from the ENA API:
      - Fetch in parallel via `wget` and perform `md5sum` check (`--download_method ftp`; default).
      - Fetch in parallel via `aspera-cli` and perform `md5sum` check. Use `--download_method aspera` to force this behaviour.
    - Otherwise use [`sra-tools`](https://github.com/ncbi/sra-tools) to download `.sra` files and convert them to FastQ. Use `--download_method sratools` to force this behaviour.
-4. Collate id metadata and paths to FastQ files in a single samplesheet
+5. Collate id metadata and paths to FastQ files in a single samplesheet
+
+### PRIDE ids
+
+1. Fetch the list of files in each project via [pridepy](https://github.com/PRIDE-Archive/pridepy)
+2. Download the files of the selected categories (`--proteomics_file_categories`, default `RAW`) and the SDRF file, if available, via pridepy
 
 ## Pipeline output
 

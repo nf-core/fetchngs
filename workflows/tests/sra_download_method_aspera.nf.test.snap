@@ -1,7 +1,7 @@
 {
     "Parameters: --download_method aspera": {
         "content": [
-            "samplesheet.csv:md5,e457eb1e61c4f04181127cea006de9ca",
+            "samplesheet.csv:md5,2b160faed9781472411b8fe54dd9cb54",
             [
                 "id_mappings.csv:md5,3e41ce6ab19feb76f2b20fa77a910ad3"
             ],
@@ -135,7 +135,7 @@
             ],
             {
                 "ASPERA_CLI": {
-                    "aspera_cli": "4.20.0"
+                    "aspera_cli": "4.28.0"
                 },
                 "MULTIQC_MAPPINGS_CONFIG": {
                     "python": "3.9.5"
@@ -148,7 +148,7 @@
                 }
             }
         ],
-        "timestamp": "2026-08-13T14:26:41.875947067",
+        "timestamp": "2026-11-10T18:21:15.462003",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.4"

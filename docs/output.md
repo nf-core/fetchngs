@@ -9,30 +9,52 @@ This document describes the output produced by the pipeline. The directories lis
 The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data depending on the type of ids provided:
 
 - Download FastQ files and create samplesheet from [SRA / ENA / DDBJ / GEO ids](#sra--ena--ddbj--geo-ids)
+- Fetch file metadata and download files for [PRIDE ids](#pride-ids)
 - [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
 
 Please see the [usage documentation](https://nf-co.re/fetchngs/usage#introduction) for a list of supported public repository identifiers and how to provide them to the pipeline.
 
 ### SRA / ENA / DDBJ / GEO ids
 
+Outputs for sequencing data are written to the `ngs/` directory.
+
 <details markdown="1">
 <summary>Output files</summary>
 
-- `fastq/`
-  - `*.fastq.gz`: Paired-end/single-end reads downloaded from the SRA / ENA / DDBJ / GEO.
-- `fastq/md5/`
+- `ngs/fastq/`
+  - `*.fastq.gz`: Paired-end/single-end reads downloaded from the SRA / ENA / DDBJ / GEO, named `<experiment>_<run>` or as set by [`--sample_names`](https://nf-co.re/fetchngs/usage#naming-samples-and-fastq-files).
+- `ngs/fastq/md5/`
   - `*.md5`: Files containing `md5` sum for FastQ files downloaded from the ENA.
-- `samplesheet/`
-  - `samplesheet.csv`: Auto-created samplesheet with collated metadata and paths to downloaded FastQ files.
+- `ngs/samplesheet/`
+  - `samplesheet.csv`: Auto-created samplesheet with collated metadata and paths to downloaded FastQ files; with `--sample_names` it also has the `ncbi_lookup.tsv` columns when the NCBI lookup ran.
+  - `sample_names_report.tsv`: The name, `sample` and matching row of every run, and any problems or warnings; only created with `--sample_names`.
   - `id_mappings.csv`: File with selected fields that can be used to rename samples to more informative names; see [`--sample_mapping_fields`](https://nf-co.re/fetchngs/parameters#sample_mapping_fields) parameter to customise this behaviour.
   - `multiqc_config.yml`: [MultiQC](https://multiqc.info/docs/#bulk-sample-renaming) config file that can be passed to most nf-core pipelines via the `--multiqc_config` parameter for bulk renaming of sample names from database ids; [`--sample_mapping_fields`](https://nf-co.re/fetchngs/parameters#sample_mapping_fields) parameter to customise this behaviour.
-- `metadata/`
+- `ngs/metadata/`
   - `*.runinfo_ftp.tsv`: Re-formatted metadata file downloaded from the ENA.
-  - `*.runinfo.tsv`: Original metadata file downloaded from the ENA.
+  - `ncbi_lookup.tsv`: GEO sample, series, title and organism, and the NCBI organism, of each run; only created when `--sample_names` uses GSM rows or `geo_*` / `ncbi_*` fields.
+  - `*-run-info.tsv`: Metadata for each run downloaded with `--download_method fastq-dl`.
+  - `*-run-mergers.tsv`: Information about runs merged by fastq-dl; only created with `--download_method fastq-dl` when runs are merged.
+- `ngs/custom/`
+  - `user-settings.mkfg`: NCBI settings file used by sra-tools; only created when reads are downloaded with sra-tools, i.e. with `--download_method sratools` or when the ENA provides no FTP or Aspera links for a run.
 
 </details>
 
 The final sample information for all identifiers is obtained from the ENA which provides direct download links for FastQ files as well as their associated md5 sums. If download links exist, the files will be downloaded in parallel by FTP. Otherwise they are downloaded using sra-tools.
+
+### PRIDE ids
+
+Outputs for proteomics data are written to the `proteomics/` directory.
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `proteomics/metadata/`
+  - `*.files.json`: List of all files in the PRIDE project with their names, categories, sizes, checksums and download links, fetched with [pridepy](https://github.com/PRIDE-Archive/pridepy).
+- `proteomics/files/<id>/`
+  - Files of the categories selected with [`--proteomics_file_categories`](https://nf-co.re/fetchngs/parameters#proteomics_file_categories) (default: `RAW`), plus the SDRF file describing the experimental design if the project has one. Not created with `--skip_fastq_download`.
+
+</details>
 
 ### Pipeline information
 
