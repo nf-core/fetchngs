@@ -134,9 +134,6 @@
                 ]
             ],
             {
-                "AWSCLI_SRADOWNLOAD": {
-                    "awscli": "2.38.3"
-                },
                 "CUSTOM_SRATOOLSNCBISETTINGS": {
                     "sratools": "3.2.1"
                 },
@@ -155,7 +152,7 @@
                 }
             }
         ],
-        "timestamp": "2026-11-27T16:10:56.465935",
+        "timestamp": "2026-12-02T16:16:52.237037",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.4"
