@@ -9,7 +9,6 @@
 */
 
 include { ASPERA_CLI                                   } from '../../../modules/local/aspera_cli'
-include { AWSCLI_SRADOWNLOAD                           } from '../../../modules/local/awscli/sradownload'
 include { SRA_FASTQ_FTP                                } from '../../../modules/local/sra_fastq_ftp'
 include { SRA_IDS_TO_RUNINFO                           } from '../../../modules/local/sra_ids_to_runinfo'
 include { SRA_RUNINFO_TO_FTP                           } from '../../../modules/local/sra_runinfo_to_ftp'
@@ -95,9 +94,22 @@ workflow SRA_FETCH_FASTQ {
         SRA_FASTQ_FTP(ch_sra_reads.ftp)
 
         //
+        // Stage runs from the SRA mirror on AWS. Runs that are not on the mirror fall back to sra-tools.
+        //
+        ch_sra_aws = ch_sra_reads.aws
+            .map { meta, run -> [meta, file("s3://sra-pub-run-odp/sra/${run}/${run}")] }
+            .branch { _meta, sra ->
+                found: sra.exists()
+                missing: true
+            }
+
+        //
         // SUBWORKFLOW: Download sequencing reads without FTP links using sra-tools.
         //
-        FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS(ch_sra_reads.sratools, dbgap_key)
+        FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS(
+            ch_sra_reads.sratools.mix(ch_sra_aws.missing.map { meta, _sra -> [meta, meta.run_accession] }),
+            dbgap_key
+        )
 
         //
         // MODULE: If Aspera link is provided in run information then download FastQ directly via Aspera CLI and validate with md5sums
@@ -107,11 +119,10 @@ workflow SRA_FETCH_FASTQ {
         FASTQDL(ch_sra_reads.fastqdl)
 
         //
-        // MODULE: Download runs in SRA format from the SRA mirror on AWS and convert them to FastQ
+        // MODULE: Convert runs staged from the SRA mirror on AWS to FastQ
         //
-        AWSCLI_SRADOWNLOAD(ch_sra_reads.aws)
-        CUSTOM_SRATOOLSNCBISETTINGS(ch_sra_reads.aws.collect())
-        SRATOOLS_FASTERQDUMP(AWSCLI_SRADOWNLOAD.out.sra, CUSTOM_SRATOOLSNCBISETTINGS.out.ncbi_settings, dbgap_key)
+        CUSTOM_SRATOOLSNCBISETTINGS(ch_sra_aws.found.map { meta, _sra -> meta }.collect())
+        SRATOOLS_FASTERQDUMP(ch_sra_aws.found, CUSTOM_SRATOOLSNCBISETTINGS.out.ncbi_settings, dbgap_key)
 
         // Isolate FASTQ channel which will be added to emit block
         ch_sra_metadata = SRA_FASTQ_FTP.out.fastq
