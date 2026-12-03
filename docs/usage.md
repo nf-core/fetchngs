@@ -94,7 +94,7 @@ If the appropriate download links are available, the pipeline uses FTP by defaul
 
 ### AWS download method
 
-With `--download_method aws`, the pipeline downloads `.sra` files from the [SRA mirror on AWS](https://registry.opendata.aws/ncbi-sra/) and converts them to FastQ with sra-tools. The mirror contains all public SRA, ENA and DDBJ runs, but only public runs. For controlled-access data from dbGaP, use `--download_method sratools` with `--dbgap_key`.
+With `--download_method aws`, the pipeline downloads `.sra` files from the [SRA mirror on AWS](https://registry.opendata.aws/ncbi-sra/) and converts them to FastQ with sra-tools. The mirror contains all public SRA, ENA and DDBJ runs, but only public runs. Runs that are not on the mirror are downloaded with sra-tools instead. For controlled-access data from dbGaP, use `--download_method sratools` with `--dbgap_key`.
 
 ### Aspera download method limitations
 
