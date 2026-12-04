@@ -197,6 +197,19 @@ def sraCheckENAMetadataFields(ena_metadata_fields) {
 }
 
 //
+// Read --sample_names as [accession:, name:, sample:] maps; [] when unset
+//
+def sraReadSampleNames(sample_names, schema_path) {
+    if (!sample_names) {
+        return []
+    }
+    return samplesheetToList(sample_names, schema_path).collect { row ->
+        def sample = row.size() > 2 ? row[2] : null
+        [accession: row[0], name: row[1], sample: (sample instanceof List || !sample) ? null : sample]
+    }
+}
+
+//
 // Return the source of an id: the title of the schema_input.json entry whose pattern it matches
 //
 def sourceForId(id, schema) {

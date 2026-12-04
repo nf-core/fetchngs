@@ -22,15 +22,17 @@ Outputs for sequencing data are written to the `ngs/` directory.
 <summary>Output files</summary>
 
 - `ngs/fastq/`
-  - `*.fastq.gz`: Paired-end/single-end reads downloaded from the SRA / ENA / DDBJ / GEO.
+  - `*.fastq.gz`: Paired-end/single-end reads downloaded from the SRA / ENA / DDBJ / GEO, named `<experiment>_<run>` or as set by [`--sample_names`](https://nf-co.re/fetchngs/usage#naming-samples-and-fastq-files).
 - `ngs/fastq/md5/`
   - `*.md5`: Files containing `md5` sum for FastQ files downloaded from the ENA.
 - `ngs/samplesheet/`
-  - `samplesheet.csv`: Auto-created samplesheet with collated metadata and paths to downloaded FastQ files.
+  - `samplesheet.csv`: Auto-created samplesheet with collated metadata and paths to downloaded FastQ files; with `--sample_names` it also has the `ncbi_lookup.tsv` columns when the NCBI lookup ran.
+  - `sample_names_report.tsv`: The name, `sample` and matching row of every run, and any problems or warnings; only created with `--sample_names`.
   - `id_mappings.csv`: File with selected fields that can be used to rename samples to more informative names; see [`--sample_mapping_fields`](https://nf-co.re/fetchngs/parameters#sample_mapping_fields) parameter to customise this behaviour.
   - `multiqc_config.yml`: [MultiQC](https://multiqc.info/docs/#bulk-sample-renaming) config file that can be passed to most nf-core pipelines via the `--multiqc_config` parameter for bulk renaming of sample names from database ids; [`--sample_mapping_fields`](https://nf-co.re/fetchngs/parameters#sample_mapping_fields) parameter to customise this behaviour.
 - `ngs/metadata/`
   - `*.runinfo_ftp.tsv`: Re-formatted metadata file downloaded from the ENA.
+  - `ncbi_lookup.tsv`: GEO sample, series, title and organism, and the NCBI organism, of each run; only created when `--sample_names` uses GSM rows or `geo_*` / `ncbi_*` fields.
   - `*-run-info.tsv`: Metadata for each run downloaded with `--download_method fastq-dl`.
   - `*-run-mergers.tsv`: Information about runs merged by fastq-dl; only created with `--download_method fastq-dl` when runs are merged.
 - `ngs/custom/`

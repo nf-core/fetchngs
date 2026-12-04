@@ -1,0 +1,40 @@
+nextflow_pipeline {
+
+    name "Test pipeline: --sample_names"
+    script "../main.nf"
+    tag "pipeline"
+
+    test("-profile test --sample_names") {
+
+        when {
+            params {
+                outdir = "${outputDir}"
+                input = "${projectDir}/tests/sample_names_ids.csv"
+                sample_names = "${projectDir}/tests/sample_names.csv"
+            }
+        }
+
+        then {
+            def fastq = getAllFilesFromDir("${params.outdir}/ngs/fastq", relative: true, includeDir: false)
+            def samplesheet = path(params.outdir + '/ngs/samplesheet/samplesheet.csv').csv().table
+            assertAll(
+                { assert workflow.success },
+                { assert fastq.collect { file_name -> file_name.toString() }.sort() == [
+                    'DRR028935_day0_RNA-Seq_1.fastq.gz',
+                    'DRR028935_day0_RNA-Seq_2.fastq.gz',
+                    'SRR9984183_Defluviitaleaceae_bacterium_WGS.fastq.gz',
+                    'md5/DRR028935_day0_RNA-Seq_1.fastq.gz.md5',
+                    'md5/DRR028935_day0_RNA-Seq_2.fastq.gz.md5',
+                    'md5/SRR9984183_Defluviitaleaceae_bacterium_WGS.fastq.gz.md5',
+                ] },
+                { assert (0..<samplesheet.rowCount()).collect { index -> samplesheet.row(index).getString('sample') }.sort() == ['SRX6725035', 'day0'] },
+                { assert path(params.outdir + '/ngs/samplesheet/sample_names_report.tsv').exists() },
+                { assert snapshot(
+                    // pipeline versions.yml file for multiqc from which Nextflow version is removed because we test pipelines on multiple Nextflow versions
+                    removeFromYamlMap("${params.outdir}/pipeline_info/nf_core_fetchngs_software_versions.yml", "Workflow"),
+                    fastq.collect { file_name -> file_name.toString() }.sort()
+                ).match() }
+            )
+        }
+    }
+}

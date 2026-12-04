@@ -34,6 +34,17 @@
                     "description": "Comma-separated list of ENA metadata fields used to create a separate 'id_mappings.csv' and 'multiqc_config.yml' with selected fields that can be used to rename samples in general and in MultiQC.",
                     "default": "experiment_accession,run_accession,sample_accession,experiment_alias,run_alias,sample_alias,experiment_title,sample_title,sample_description"
                 },
+                "sample_names": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_sample_names.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.(csv|tsv)$",
+                    "fa_icon": "fas fa-tags",
+                    "description": "CSV/TSV with the columns 'accession', 'name' and optionally 'sample', used to name the downloaded FastQ files and the samplesheet samples.",
+                    "help_text": "Each row names the runs of a run, experiment, sample, GSM or study accession; the most specific row wins. 'name' and 'sample' are templates of typed text and metadata fields in braces, e.g. '{run_accession}_{geo_sample}_liver_{library_strategy}', with fallbacks such as '{scientific_name|ncbi_scientific_name}'. Not available with '--download_method fastq-dl'. See the usage docs for the rules and examples."
+                },
                 "nf_core_pipeline": {
                     "type": "string",
                     "fa_icon": "fab fa-apple",

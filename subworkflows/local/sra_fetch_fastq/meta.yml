@@ -13,6 +13,7 @@ components:
   - aspera/cli
   - sra/fastq/ftp
   - sra/ids/to/runinfo
+  - sra/ncbi/lookup
   - sra/runinfo/to/ftp
   - custom/sratoolsncbisettings
   - fastqdl
@@ -49,6 +50,11 @@ input:
       type: boolean
       description: >
         Only fetch metadata and skip downloading FastQ files
+
+  - sample_names:
+      type: list
+      description: >
+        Rows of --sample_names as [accession:, name:, sample:] maps, or [] to keep the default names
 
 output:
   - metadata:

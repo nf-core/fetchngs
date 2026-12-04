@@ -25,6 +25,7 @@ nextflow_workflow {
                 input[7] = ''
                 input[8] = false
                 input[9] = 'OTHER'
+                input[10] = []
                 """
             }
         }
