@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [PR #426](https://github.com/nf-core/fetchngs/pull/426) - `--nf_core_pipeline mag` writes the columns nf-core/mag 5.x reads: `run`, `group` (the study accession), `short_reads_1/2` and `short_reads_platform` from `instrument_platform`; Oxford Nanopore and PacBio runs go in `long_reads` ([#401](https://github.com/nf-core/fetchngs/issues/401)) (by @vagkaratzas)
 - [PR #428](https://github.com/nf-core/fetchngs/pull/428) - The `--input` error message says the file holds one identifier per line, with no header or other columns ([#420](https://github.com/nf-core/fetchngs/issues/420)) (by @vagkaratzas)
 - [PR #430](https://github.com/nf-core/fetchngs/pull/430) - Add `--sample_names` to name downloaded FastQ files and samplesheet samples from a CSV of accessions and name templates, looking up GSMs in NCBI GEO ([#425](https://github.com/nf-core/fetchngs/issues/425))
+- [PR #431](https://github.com/nf-core/fetchngs/pull/431) - `SRA_IDS_TO_RUNINFO` retries truncated or empty ENA replies and then fails, so an id with an experiment that ENA lists without runs now stops the run instead of losing it
 
 ## [[1.13.0](https://github.com/nf-core/fetchngs/releases/tag/1.13.0)] - 2026-09-15
 
