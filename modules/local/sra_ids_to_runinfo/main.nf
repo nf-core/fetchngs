@@ -27,6 +27,7 @@ process SRA_IDS_TO_RUNINFO {
 
     stub:
     """
+    sra_ids_to_runinfo.py --self-test
     touch ${id}.runinfo.tsv
     """
 }
