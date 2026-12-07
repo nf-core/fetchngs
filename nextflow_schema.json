@@ -58,6 +58,7 @@
                         "rnaseq",
                         "sarek",
                         "taxprofiler",
+                        "viralmetagenome",
                         "viralrecon"
                     ]
                 },
