@@ -17,7 +17,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = channel.of(["sra", "DRX026011"], ["sra", "ERX1234253"], ["sra", "SRX6725035"])
+                input[0] = channel.of(["sra", "DRX026011"], ["sra", "ERX1234253"], ["sra", "SRX6725035"], ["sra", "SRX9504942"])
                 input[1] = "${outputDir}"
                 input[2] = []
                 input[3] = 'ftp'
@@ -47,9 +47,9 @@ nextflow_workflow {
             assert workflow.success
             assertAll(
                 { assert snapshot(
-                    // Samplesheet: the header, and the md5 of the columns nf-core/viralmetagenome reads
+                    // Samplesheet: the header, and the columns nf-core/viralmetagenome reads
                     csv_file.table.columnNames().join(","),
-                    "samplesheet.csv:md5," + csv_file.sort().table.collect { row -> [row.getString("sample"), row.getString("fastq_1").replaceAll(outputDir, ""), row.getString("fastq_2").replaceAll(outputDir, "")].join(",") }.join("\n").md5(),
+                    csv_file.sort().table.collect { row -> [row.getString("sample"), row.getString("group"), row.getString("fastq_1").replaceAll(outputDir, ""), row.getString("fastq_2").replaceAll(outputDir, "")].join(",") },
                     workflow.out.mappings,
                     workflow.out.sample_mappings,
                     sra_metadata,
