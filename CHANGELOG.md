@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [PR #408](https://github.com/nf-core/fetchngs/pull/408) - Move module configs into `conf/modules.config` and respect `publish_dir_mode` for `FASTQDL` outputs
 - [PR #409](https://github.com/nf-core/fetchngs/pull/409) - Move SRA download steps into a `SRA_FETCH_FASTQ` subworkflow
 - [PR #410](https://github.com/nf-core/fetchngs/pull/410) - Route input ids to a subworkflow by their source, defined in `assets/schema_input.json`
+- [PR #411](https://github.com/nf-core/fetchngs/pull/411) - Request 1 CPU and 1 GB for `SRA_FASTQ_FTP` instead of 2 CPUs and 12 GB, so the pipeline runs on machines with less than 12 GB of memory ([#407](https://github.com/nf-core/fetchngs/issues/407))
 - [PR #412](https://github.com/nf-core/fetchngs/pull/412) - Template update for nf-core/tools v4.2.1
 - [PR #417](https://github.com/nf-core/fetchngs/pull/417) - Publish SRA outputs under `ngs/`: `fastq/`, `metadata/`, `samplesheet/` and `custom/` have moved to `ngs/fastq/`, `ngs/metadata/`, `ngs/samplesheet/` and `ngs/custom/`.
 - [PR #418](https://github.com/nf-core/fetchngs/pull/418) - Update aspera-cli to 4.28.0
@@ -23,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [PR #428](https://github.com/nf-core/fetchngs/pull/428) - The `--input` error message says the file holds one identifier per line, with no header or other columns ([#420](https://github.com/nf-core/fetchngs/issues/420)) (by @vagkaratzas)
 - [PR #430](https://github.com/nf-core/fetchngs/pull/430) - Add `--sample_names` to name downloaded FastQ files and samplesheet samples from a CSV of accessions and name templates, looking up GSMs in NCBI GEO ([#425](https://github.com/nf-core/fetchngs/issues/425))
 - [PR #431](https://github.com/nf-core/fetchngs/pull/431) - `SRA_IDS_TO_RUNINFO` retries truncated or empty ENA replies and then fails, so an id with an experiment that ENA lists without runs now stops the run instead of losing it
+- [PR #432](https://github.com/nf-core/fetchngs/pull/432) - Add `detaxizer` and `viralmetagenome` to `--nf_core_pipeline`: `detaxizer` writes one row per run (`sample` is `<sample>_<run>`) with `short_reads_fastq_1/2` and `long_reads_fastq_1` (Oxford Nanopore and PacBio runs), `viralmetagenome` the run accession as `sample` and the experiment (or `--sample_names` label) as `group`, so `--merge_reads` merges the runs ([#424](https://github.com/nf-core/fetchngs/issues/424)) (by @vagkaratzas)
 
 ## [[1.13.0](https://github.com/nf-core/fetchngs/releases/tag/1.13.0)] - 2026-09-15
 
