@@ -52,6 +52,7 @@
                     "enum": [
                         "ampliseq",
                         "atacseq",
+                        "detaxizer",
                         "mag",
                         "metatdenovo",
                         "rnaseq",

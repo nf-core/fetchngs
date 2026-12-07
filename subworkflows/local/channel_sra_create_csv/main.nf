@@ -50,6 +50,9 @@ def buildPipelineMap(meta, pipeline, strandedness) {
     if (pipeline == 'mag') {
         return [sample: sample] + buildMagColumns(meta) + metadata
     }
+    if (pipeline == 'detaxizer') {
+        return [sample: sample] + buildDetaxizerColumns(meta) + metadata
+    }
 
     def pipeline_extras = [
         ampliseq: [run: ''],
@@ -80,5 +83,16 @@ def buildMagColumns(meta) {
         long_reads: is_long ? meta.fastq_1 : '',
         // ENA's PACBIO_SMRT does not say whether the reads are HiFi or CLR, which mag needs
         long_reads_platform: platform == 'OXFORD_NANOPORE' ? platform : '',
+    ]
+}
+
+// nf-core/detaxizer reads short and long reads from different columns. Every row gets all of them,
+// since the rows are merged under the header of the first one.
+def buildDetaxizerColumns(meta) {
+    def is_long = (meta.instrument_platform ?: '') in ['OXFORD_NANOPORE', 'PACBIO_SMRT']
+    return [
+        short_reads_fastq_1: is_long ? '' : meta.fastq_1,
+        short_reads_fastq_2: is_long ? '' : meta.fastq_2,
+        long_reads_fastq_1: is_long ? meta.fastq_1 : '',
     ]
 }
