@@ -20,7 +20,9 @@ include { SRA_RUNINFO_TO_FTP                           } from '../../../modules/
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
+include { CUSTOM_SRATOOLSNCBISETTINGS                  } from '../../../modules/nf-core/custom/sratoolsncbisettings'
 include { FASTQDL                                      } from '../../../modules/nf-core/fastqdl'
+include { SRATOOLS_FASTERQDUMP                         } from '../../../modules/nf-core/sratools/fasterqdump'
 include { FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS } from '../../nf-core/fastq_download_prefetch_fasterqdump_sratools'
 
 /*
@@ -34,7 +36,7 @@ workflow SRA_FETCH_FASTQ {
     ids // channel: [ ids ]
     outdir // val: output directory
     dbgap_key // path: dbGaP repository key, or []
-    download_method // val: 'aspera', 'ftp', 'sratools' or 'fastq-dl'
+    download_method // val: 'aspera', 'aws', 'ftp', 'sratools' or 'fastq-dl'
     ena_metadata_fields // val: comma-separated ENA metadata fields
     skip_fastq_download // val: boolean
     sample_names // val: rows of --sample_names as maps, or []
@@ -120,8 +122,13 @@ workflow SRA_FETCH_FASTQ {
             if ((!meta.fastq_aspera && !meta.fastq_1) || download_method == 'sratools') {
                 final_download_method = 'sratools'
             }
+            if (download_method == 'aws') {
+                final_download_method = 'aws'
+            }
             aspera: final_download_method == 'aspera'
             return [meta, meta.fastq_aspera.tokenize(';').take(2)]
+            aws: final_download_method == 'aws'
+            return [meta, meta.run_accession]
             fastqdl: final_download_method == 'fastq-dl'
             return [meta, meta.run_accession]
             ftp: final_download_method == 'ftp'
@@ -136,9 +143,22 @@ workflow SRA_FETCH_FASTQ {
         SRA_FASTQ_FTP(ch_sra_reads.ftp)
 
         //
+        // Stage runs from the SRA mirror on AWS. Runs that are not on the mirror fall back to sra-tools.
+        //
+        ch_sra_aws = ch_sra_reads.aws
+            .map { meta, run -> [meta, file("s3://sra-pub-run-odp/sra/${run}/${run}")] }
+            .branch { _meta, sra ->
+                found: sra.exists()
+                missing: true
+            }
+
+        //
         // SUBWORKFLOW: Download sequencing reads without FTP links using sra-tools.
         //
-        FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS(ch_sra_reads.sratools, dbgap_key)
+        FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS(
+            ch_sra_reads.sratools.mix(ch_sra_aws.missing.map { meta, _sra -> [meta, meta.run_accession] }),
+            dbgap_key
+        )
 
         //
         // MODULE: If Aspera link is provided in run information then download FastQ directly via Aspera CLI and validate with md5sums
@@ -147,11 +167,18 @@ workflow SRA_FETCH_FASTQ {
 
         FASTQDL(ch_sra_reads.fastqdl)
 
+        //
+        // MODULE: Convert runs staged from the SRA mirror on AWS to FastQ
+        //
+        CUSTOM_SRATOOLSNCBISETTINGS(ch_sra_aws.found.map { meta, _sra -> meta }.collect())
+        SRATOOLS_FASTERQDUMP(ch_sra_aws.found, CUSTOM_SRATOOLSNCBISETTINGS.out.ncbi_settings, dbgap_key)
+
         // Isolate FASTQ channel which will be added to emit block
         ch_sra_metadata = SRA_FASTQ_FTP.out.fastq
             .mix(FASTQ_DOWNLOAD_PREFETCH_FASTERQDUMP_SRATOOLS.out.reads)
             .mix(ASPERA_CLI.out.fastq)
             .mix(FASTQDL.out.fastq)
+            .mix(SRATOOLS_FASTERQDUMP.out.reads)
             .map { meta, fastq ->
                 def reads = fastq instanceof List ? fastq.flatten() : [fastq]
 
