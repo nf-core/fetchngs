@@ -52,11 +52,13 @@
                     "enum": [
                         "ampliseq",
                         "atacseq",
+                        "detaxizer",
                         "mag",
                         "metatdenovo",
                         "rnaseq",
                         "sarek",
                         "taxprofiler",
+                        "viralmetagenome",
                         "viralrecon"
                     ]
                 },
