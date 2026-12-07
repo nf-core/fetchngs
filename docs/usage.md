@@ -52,14 +52,18 @@ As a bonus, the columns in the auto-created samplesheet can be tailored to be ac
 
 - [nf-core/ampliseq](https://nf-co.re/ampliseq/usage#samplesheet-input)
 - [nf-core/atacseq](https://nf-co.re/atacseq/usage#samplesheet-input)
+- [nf-core/detaxizer](https://nf-co.re/detaxizer/usage#samplesheet-input)
 - [nf-core/mag](https://nf-co.re/mag/usage#samplesheet-input)
 - [nf-core/metatdenovo](https://nf-co.re/metatdenovo/usage#samplesheet-input)
 - [nf-core/rnaseq](https://nf-co.re/rnaseq/usage#samplesheet-input)
 - [nf-core/sarek](https://nf-co.re/sarek/usage/#input-sample-sheet-configurations)
 - [nf-core/taxprofiler](https://nf-co.re/taxprofiler/usage#samplesheet-input)
+- [nf-core/viralmetagenome](https://nf-co.re/viralmetagenome/usage#samplesheet-input)
 - Illumina processing mode of [nf-core/viralrecon](https://nf-co.re/viralrecon/usage#illumina-samplesheet-format)
 
 You can use the `--nf_core_pipeline` parameter to customise this behaviour e.g. `--nf_core_pipeline rnaseq`. More pipelines will be supported in due course as we adopt and standardise samplesheet input across nf-core. It is highly recommended that you double-check that all of the identifiers required by the downstream nf-core pipeline are accurately represented in the samplesheet. For example, the nf-core/atacseq pipeline requires a `replicate` column to be provided in it's input samplehsheet, however, public databases don't reliably hold information regarding replicates so you may need to amend these entries if your samplesheet was created by providing `--nf_core_pipeline atacseq`.
+
+With `--nf_core_pipeline detaxizer`, runs from Oxford Nanopore and PacBio go in `long_reads_fastq_1`, all others in `short_reads_fastq_1` and `short_reads_fastq_2`, with the platform taken from `instrument_platform`.
 
 With `--nf_core_pipeline mag`, each run is one row: `run` is the run accession and `group` the study accession (or `0` if `study_accession` is not in `--ena_metadata_fields`). Runs from Oxford Nanopore and PacBio go in `long_reads`, all others in `short_reads_1` and `short_reads_2`, with the platform taken from `instrument_platform`. The ENA does not record whether PacBio reads are HiFi or CLR, so for PacBio runs fill in `long_reads_platform` (`PACBIO_HIFI` or `PACBIO_CLR`) before running nf-core/mag.
 
