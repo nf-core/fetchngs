@@ -12,7 +12,7 @@
                     },
                     "fastqdl": {
                         "branch": "master",
-                        "git_sha": "6b184b1389e6b41615c169906a621c99f17dc24e",
+                        "git_sha": "39a573d9581e2efa181e62306db4f8e971d57165",
                         "installed_by": ["modules"]
                     },
                     "pridepy/downloadfile": {
