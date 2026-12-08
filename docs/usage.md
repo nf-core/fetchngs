@@ -28,6 +28,8 @@ The final sample information for all identifiers is obtained from the ENA which 
 
 All of the sample metadata obtained from the ENA will be appended as additional columns to help you manually curate the generated samplesheet before you run the pipeline. You can customise the metadata fields that are appended to the samplesheet via the `--ena_metadata_fields` parameter. The default list of fields used by the pipeline can be found at the top of the [`bin/sra_ids_to_runinfo.py`](https://github.com/nf-core/fetchngs/blob/master/bin/sra_ids_to_runinfo.py) script within the pipeline repo. However, this pipeline requires a minimal set of fields to download FastQ files i.e. `'run_accession,experiment_accession,library_layout,fastq_ftp,fastq_md5'`. A comprehensive list of accepted metadata fields can be obtained from the [ENA API](https://www.ebi.ac.uk/ena/portal/api/returnFields?dataPortal=ena&format=tsv&result=read_run).
 
+ENA tables are checked before use: a reply that is cut short, lacks a requested column, holds a row that is not a run or is malformed is requested again, and the pipeline stops if it stays damaged. The pipeline also stops when ENA lists an experiment of an input id without runs, for example a GEO sample that ENA has not yet mirrored from SRA, or runs that are suppressed or under controlled access; give the input as the accessions ENA lists. `--ena_metadata_fields` must include `run_accession`.
+
 If you have a GEO accession (found in the data availability section of published papers) you can directly download a text file containing the appropriate SRA ids to pass to the pipeline:
 
 - Search for your GEO accession on [GEO](https://www.ncbi.nlm.nih.gov/geo)

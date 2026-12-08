@@ -26,6 +26,7 @@ process SRA_IDS_TO_RUNINFO {
     """
 
     stub:
+    // Stub runs have no network, so run the script's offline checks instead
     """
     sra_ids_to_runinfo.py --self-test
     touch ${id}.runinfo.tsv
