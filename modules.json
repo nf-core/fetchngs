@@ -17,7 +17,7 @@
                     },
                     "pridepy/downloadfile": {
                         "branch": "master",
-                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+                        "git_sha": "9a5198eaa811f962257f1cb6171ae2f34a3ccf8a",
                         "installed_by": ["modules"]
                     },
                     "sratools/fasterqdump": {
