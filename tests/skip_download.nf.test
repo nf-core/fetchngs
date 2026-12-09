@@ -15,12 +15,23 @@ nextflow_pipeline {
         }
 
         then {
+            def samplesheet = path(params.outdir + '/ngs/samplesheet/samplesheet.csv').csv().table
             assertAll(
                 { assert workflow.success },
-                { assert path(params.outdir + '/ngs/samplesheet/samplesheet.csv').exists() },
+                // The samplesheet lists the run, but its FastQ paths do not point to downloaded files
+                { assert samplesheet.rowCount() == 1 },
+                { assert samplesheet.row(0).getString('sample') == 'SRX6725035' },
+                { assert samplesheet.row(0).getString('run_accession') == 'SRR9984183' },
+                { assert !samplesheet.row(0).getString('fastq_1').contains(params.outdir) },
                 { assert path(params.outdir + '/proteomics/metadata/PXD000001.files.json').exists() },
                 { assert !path(params.outdir + '/ngs/fastq').exists() },
-                { assert !path(params.outdir + '/proteomics/files').exists() }
+                { assert !path(params.outdir + '/proteomics/files').exists() },
+                { assert snapshot(
+                    // Software versions of the processes that ran, without the Nextflow version because we test pipelines on multiple Nextflow versions
+                    removeFromYamlMap("${params.outdir}/pipeline_info/nf_core_fetchngs_software_versions.yml", "Workflow"),
+                    // All output files and folders, with a relative path
+                    getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*'])
+                ).match() }
             )
         }
     }
