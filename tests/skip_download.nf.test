@@ -1,0 +1,45 @@
+nextflow_pipeline {
+
+    name "Test pipeline: --skip_download"
+    script "../main.nf"
+    tag "pipeline"
+
+    test("-profile test --skip_download") {
+
+        when {
+            params {
+                outdir = "${outputDir}"
+                input = "${projectDir}/tests/skip_download_ids.csv"
+                skip_download = true
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.success },
+                { assert path(params.outdir + '/ngs/samplesheet/samplesheet.csv').exists() },
+                { assert path(params.outdir + '/proteomics/metadata/PXD000001.files.json').exists() },
+                { assert !path(params.outdir + '/ngs/fastq').exists() },
+                { assert !path(params.outdir + '/proteomics/files').exists() }
+            )
+        }
+    }
+
+    test("-profile test --skip_fastq_download fails") {
+
+        when {
+            params {
+                outdir = "${outputDir}"
+                input = "${projectDir}/tests/skip_download_ids.csv"
+                skip_fastq_download = true
+            }
+        }
+
+        then {
+            assertAll(
+                { assert workflow.failed },
+                { assert workflow.stderr.any { line -> line.contains('--skip_fastq_download (true): Expected any of [false]') } }
+            )
+        }
+    }
+}
