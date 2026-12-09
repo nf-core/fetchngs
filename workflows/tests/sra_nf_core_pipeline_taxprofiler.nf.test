@@ -35,6 +35,7 @@ nextflow_workflow {
         then {
             // csv_file: Just the samplesheet
             def csv_file = path(outputDir + '/ngs/samplesheet/samplesheet.csv').csv()
+            def taxprofiler_columns = ['sample', 'run_accession', 'instrument_platform', 'fastq_1', 'fastq_2', 'fasta']
 
             // Sanitize sra_metadata to remove unstable output directory paths
             def sra_metadata = workflow.out.sra_metadata.collect { meta ->
@@ -47,8 +48,9 @@ nextflow_workflow {
             assert workflow.success
             assertAll(
                 { assert snapshot(
-                    // Samplesheet
-                    "samplesheet.csv:md5," + csv_file.sort().table.collect { row -> [row.getString("sample"), row.getString("fastq_1").replaceAll(outputDir, ""), row.getString("fastq_2").replaceAll(outputDir, "")].join(",") }.join("\n").md5(),
+                    // Samplesheet: the header, and the columns nf-core/taxprofiler reads
+                    csv_file.table.columnNames().join(","),
+                    csv_file.sort().table.collect { row -> taxprofiler_columns.collect { column -> row.getString(column).replaceAll(outputDir, "") }.join(",") },
                     workflow.out.mappings,
                     workflow.out.sample_mappings,
                     sra_metadata,

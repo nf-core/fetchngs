@@ -1,7 +1,12 @@
 {
     "Parameters: --nf_core_pipeline taxprofiler": {
         "content": [
-            "samplesheet.csv:md5,2b160faed9781472411b8fe54dd9cb54",
+            "sample,fastq_1,fastq_2,fasta,run_accession,experiment_accession,sample_accession,secondary_sample_accession,study_accession,secondary_study_accession,submission_accession,run_alias,experiment_alias,sample_alias,study_alias,library_layout,library_selection,library_source,library_strategy,library_name,instrument_model,instrument_platform,base_count,read_count,tax_id,scientific_name,sample_title,experiment_title,study_title,sample_description,fastq_md5,fastq_bytes,fastq_ftp,fastq_galaxy,fastq_aspera",
+            [
+                "DRX026011,DRR028935,ILLUMINA,/ngs/fastq/DRX026011_DRR028935_1.fastq.gz,/ngs/fastq/DRX026011_DRR028935_2.fastq.gz,",
+                "ERX1234253,ERR1160846,ILLUMINA,/ngs/fastq/ERX1234253_ERR1160846.fastq.gz,,",
+                "SRX6725035,SRR9984183,ILLUMINA,/ngs/fastq/SRX6725035_SRR9984183.fastq.gz,,"
+            ],
             [
                 "id_mappings.csv:md5,3e41ce6ab19feb76f2b20fa77a910ad3"
             ],
@@ -148,10 +153,10 @@
                 }
             }
         ],
-        "timestamp": "2026-11-06T10:07:18.917654",
+        "timestamp": "2026-12-09T10:28:29.313036964",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.4"
+            "nextflow": "26.10.7"
         }
     }
 }
