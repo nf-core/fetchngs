@@ -18,11 +18,11 @@ nextflow_pipeline {
             def samplesheet = path(params.outdir + '/ngs/samplesheet/samplesheet.csv').csv().table
             assertAll(
                 { assert workflow.success },
-                // The samplesheet lists the run, but its FastQ paths do not point to downloaded files
+                // The samplesheet lists the run with its ENA FastQ link instead of a downloaded file
                 { assert samplesheet.rowCount() == 1 },
                 { assert samplesheet.row(0).getString('sample') == 'SRX6725035' },
                 { assert samplesheet.row(0).getString('run_accession') == 'SRR9984183' },
-                { assert !samplesheet.row(0).getString('fastq_1').contains(params.outdir) },
+                { assert samplesheet.row(0).getString('fastq_1') == 'ftp.sra.ebi.ac.uk/vol1/fastq/SRR998/003/SRR9984183/SRR9984183.fastq.gz' },
                 { assert path(params.outdir + '/proteomics/metadata/PXD000001.files.json').exists() },
                 { assert !path(params.outdir + '/ngs/fastq').exists() },
                 { assert !path(params.outdir + '/proteomics/files').exists() },
