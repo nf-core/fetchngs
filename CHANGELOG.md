@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Enhancements & fixes
 
+- [PR #415](https://github.com/nf-core/fetchngs/pull/415) - Add option to pass extra arguments to fastq-dl via `extra_fastqdl_args`
 - [PR #400](https://github.com/nf-core/fetchngs/pull/400) - Back to dev
 - [PR #402](https://github.com/nf-core/fetchngs/pull/402) - Render metro map with nf-metro 2.1.0
 - [PR #403](https://github.com/nf-core/fetchngs/pull/403) - Replace removed `cgi` module in `sra_ids_to_runinfo.py` and update `SRA_IDS_TO_RUNINFO` to Python 3.13.7
