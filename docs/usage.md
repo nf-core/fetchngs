@@ -138,7 +138,8 @@ See [issue #260](https://github.com/nf-core/fetchngs/issues/260) for more detail
 ### Primary options for downloading data
 
 If the appropriate download links are available, the pipeline uses FTP by default to download FastQ files by setting the `--download_method ftp` parameter. If you are having issues and prefer to use sra-tools, Aspera, fastq-dl or the SRA mirror on AWS instead, you can set the [`--download_method`](https://nf-co.re/fetchngs/parameters#download_method) parameter to `--download_method sratools`, `--download_method aspera`, `--download_method fastq-dl` or `--download_method aws`, respectively.
-Where FTP fails via `--download_method fastq-dl`, HTTP can be selected via `--extra_fastqdl_args '--protocol https'`.
+
+If FTP fails with `--download_method fastq-dl`, pass `--extra_fastqdl_args '--protocol https'` to download via HTTPS instead.
 
 ### AWS download method
 
