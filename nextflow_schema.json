@@ -77,10 +77,10 @@
                     "description": "Method to download FastQ files. Available options are 'aspera', 'aws', 'fastq-dl', 'ftp' or 'sratools'. Default is 'ftp'.",
                     "help_text": "FTP and Aspera CLI download FastQ files directly from the ENA FTP whereas sratools uses sra-tools to download *.sra files and convert to FastQ. aws downloads *.sra files from the SRA mirror on AWS and converts them to FastQ with sra-tools."
                 },
-                "skip_fastq_download": {
+                "skip_download": {
                     "type": "boolean",
                     "fa_icon": "fas fa-fast-forward",
-                    "description": "Only download metadata for public data database ids and don't download the FastQ files."
+                    "description": "Only download metadata for public data database ids and don't download any data files."
                 },
                 "proteomics_file_categories": {
                     "type": "string",

@@ -13,7 +13,7 @@ nextflow_workflow {
     tag "SRA_IDS_TO_RUNINFO"
     tag "SRA_RUNINFO_TO_FTP"
 
-    test("Should emit metadata - skip_fastq_download") {
+    test("Should emit metadata - skip_download") {
 
         when {
             workflow {
