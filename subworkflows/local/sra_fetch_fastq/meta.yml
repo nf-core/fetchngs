@@ -46,7 +46,7 @@ input:
       description: >
         Comma-separated list of ENA metadata fields to fetch
 
-  - skip_fastq_download:
+  - skip_download:
       type: boolean
       description: >
         Only fetch metadata and skip downloading FastQ files

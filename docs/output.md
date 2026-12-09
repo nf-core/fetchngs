@@ -52,7 +52,7 @@ Outputs for proteomics data are written to the `proteomics/` directory.
 - `proteomics/metadata/`
   - `*.files.json`: List of all files in the PRIDE project with their names, categories, sizes, checksums and download links, fetched with [pridepy](https://github.com/PRIDE-Archive/pridepy).
 - `proteomics/files/<id>/`
-  - Files of the categories selected with [`--proteomics_file_categories`](https://nf-co.re/fetchngs/parameters#proteomics_file_categories) (default: `RAW`), plus the SDRF file describing the experimental design if the project has one. Not created with `--skip_fastq_download`.
+  - Files of the categories selected with [`--proteomics_file_categories`](https://nf-co.re/fetchngs/parameters#proteomics_file_categories) (default: `RAW`), plus the SDRF file describing the experimental design if the project has one. Not created with `--skip_download`.
 
 </details>
 

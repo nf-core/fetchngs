@@ -33,7 +33,7 @@ workflow FETCHNGS {
     nf_core_pipeline
     nf_core_rnaseq_strandedness
     sample_mapping_fields
-    skip_fastq_download
+    skip_download
     proteomics_file_categories
     sample_names // val: rows of --sample_names as maps, or []
 
@@ -62,7 +62,7 @@ workflow FETCHNGS {
     //
     // SUBWORKFLOW: Get run metadata and download FastQ files for SRA / ENA / DDBJ / GEO ids
     //
-    SRA_FETCH_FASTQ(ch_ids.sra, ngs_outdir, dbgap_key, download_method, ena_metadata_fields, skip_fastq_download, sample_names)
+    SRA_FETCH_FASTQ(ch_ids.sra, ngs_outdir, dbgap_key, download_method, ena_metadata_fields, skip_download, sample_names)
     ch_sra_metadata = SRA_FETCH_FASTQ.out.metadata
 
     //
@@ -82,7 +82,7 @@ workflow FETCHNGS {
     //
     // SUBWORKFLOW: Get file metadata and download files for PRIDE ids
     //
-    PRIDE_FETCH(ch_ids.pride, proteomics_file_categories, skip_fastq_download)
+    PRIDE_FETCH(ch_ids.pride, proteomics_file_categories, skip_download)
     ch_pride_metadata = PRIDE_FETCH.out.metadata
     ch_pride_files = PRIDE_FETCH.out.files
 

@@ -1,0 +1,38 @@
+{
+    "-profile test --skip_download": {
+        "content": [
+            {
+                "MULTIQC_MAPPINGS_CONFIG": {
+                    "python": "3.9.5"
+                },
+                "PRIDEPY_STREAMFILESMETADATA": {
+                    "pridepy": "0.0.16"
+                },
+                "SRA_IDS_TO_RUNINFO": {
+                    "python": "3.13.7"
+                },
+                "SRA_RUNINFO_TO_FTP": {
+                    "python": "3.9.5"
+                }
+            },
+            [
+                "ngs",
+                "ngs/metadata",
+                "ngs/metadata/SRX6725035.runinfo_ftp.tsv",
+                "ngs/samplesheet",
+                "ngs/samplesheet/id_mappings.csv",
+                "ngs/samplesheet/multiqc_config.yml",
+                "ngs/samplesheet/samplesheet.csv",
+                "pipeline_info",
+                "proteomics",
+                "proteomics/metadata",
+                "proteomics/metadata/PXD000001.files.json"
+            ]
+        ],
+        "timestamp": "2026-12-09T14:08:47.487224",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.04.4"
+        }
+    }
+}

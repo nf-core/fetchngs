@@ -38,7 +38,7 @@ workflow SRA_FETCH_FASTQ {
     dbgap_key // path: dbGaP repository key, or []
     download_method // val: 'aspera', 'aws', 'ftp', 'sratools' or 'fastq-dl'
     ena_metadata_fields // val: comma-separated ENA metadata fields
-    skip_fastq_download // val: boolean
+    skip_download // val: boolean
     sample_names // val: rows of --sample_names as maps, or []
 
     main:
@@ -106,7 +106,7 @@ workflow SRA_FETCH_FASTQ {
     def ch_named_metadata = ch_sra_metadata
     def ch_download_metadata = sample_names ? ch_sra_metadata.map { meta -> sampleNamesDownloadMeta(meta) } : ch_sra_metadata
 
-    if (!skip_fastq_download) {
+    if (!skip_download) {
 
         ch_sra_reads = ch_download_metadata.branch { meta ->
             def final_download_method = 'ftp'
