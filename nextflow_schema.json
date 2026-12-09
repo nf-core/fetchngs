@@ -239,6 +239,13 @@
                     "enum": [false],
                     "hidden": true
                 },
+                "skip_fastq_download": {
+                    "type": "boolean",
+                    "fa_icon": "fas fa-times-circle",
+                    "description": "This parameter has been deprecated. Please use '--skip_download' instead.",
+                    "enum": [false],
+                    "hidden": true
+                },
                 "trace_report_suffix": {
                     "type": "string",
                     "fa_icon": "far fa-calendar",
