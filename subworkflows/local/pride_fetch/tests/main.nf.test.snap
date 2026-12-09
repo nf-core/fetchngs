@@ -52,7 +52,7 @@
                             "category": "EXPERIMENTAL DESIGN",
                             "id": "PXD000001_community_annotated.sdrf.tsv"
                         },
-                        "PXD000001_community_annotated.sdrf.tsv:md5,542ede3f7343bd8ad1aacaeb4934d366"
+                        "PXD000001_community_annotated.sdrf.tsv:md5,5de5996cdd1887471d4d54d7f4dbae70"
                     ],
                     [
                         {
@@ -73,7 +73,7 @@
                 ]
             }
         ],
-        "timestamp": "2026-11-17T15:46:05.14708",
+        "timestamp": "2026-12-08T15:49:51.185039",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.4"

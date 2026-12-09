@@ -24,7 +24,7 @@
                         "accession": "PXD000001",
                         "category": "EXPERIMENTAL DESIGN"
                     },
-                    "PXD000001_community_annotated.sdrf.tsv:md5,542ede3f7343bd8ad1aacaeb4934d366"
+                    "PXD000001_community_annotated.sdrf.tsv:md5,5de5996cdd1887471d4d54d7f4dbae70"
                 ],
                 [
                     {
@@ -37,14 +37,14 @@
             ],
             {
                 "PRIDEPY_DOWNLOADFILE": {
-                    "pridepy": "0.0.15"
+                    "pridepy": "0.0.16"
                 },
                 "PRIDEPY_STREAMFILESMETADATA": {
                     "pridepy": "0.0.16"
                 }
             }
         ],
-        "timestamp": "2026-11-17T15:46:17.831483",
+        "timestamp": "2026-12-08T15:36:37.436569",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.04.4"
