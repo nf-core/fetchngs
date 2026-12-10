@@ -1,5 +1,5 @@
 {
-    "Parameters: --skip_fastq_download": {
+    "Parameters: --skip_download": {
         "content": [
             "samplesheet.csv:md5,4137de15ef13047280ccd1618e2a1b7f",
             [
