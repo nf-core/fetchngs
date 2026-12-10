@@ -36,7 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | ----------------------- | ----------------- |
 | `--skip_fastq_download` | `--skip_download` |
 
-
 ## [[1.13.0](https://github.com/nf-core/fetchngs/releases/tag/1.13.0)] - 2026-09-15
 
 ### Credits
