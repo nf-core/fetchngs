@@ -17,17 +17,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [PR #412](https://github.com/nf-core/fetchngs/pull/412) - Template update for nf-core/tools v4.2.1
 - [PR #417](https://github.com/nf-core/fetchngs/pull/417) - Publish SRA outputs under `ngs/`: `fastq/`, `metadata/`, `samplesheet/` and `custom/` have moved to `ngs/fastq/`, `ngs/metadata/`, `ngs/samplesheet/` and `ngs/custom/`.
 - [PR #418](https://github.com/nf-core/fetchngs/pull/418) - Update aspera-cli to 4.28.0
-- [PR #419](https://github.com/nf-core/fetchngs/pull/419) - Template update for nf-core/tools v4.2.2
-- [PR #421](https://github.com/nf-core/fetchngs/pull/421) - Fetch file metadata for PRIDE ids, published under `proteomics/metadata/`
-- [PR #422](https://github.com/nf-core/fetchngs/pull/422) - Download files of PRIDE projects
+- [PR #419](https://github.com/nf-core/fetchngs/pull/419) - Template update for nf-core/tools v4.2.2 (by @maxulysse)
+- [PR #421](https://github.com/nf-core/fetchngs/pull/421) - Fetch file metadata for PRIDE ids, published under `proteomics/metadata/` (by @Tabea01)
+- [PR #422](https://github.com/nf-core/fetchngs/pull/422) - Download files of PRIDE projects (by @Tabea01)
 - [PR #426](https://github.com/nf-core/fetchngs/pull/426) - `--nf_core_pipeline mag` writes the columns nf-core/mag 5.x reads: `run`, `group` (the study accession), `short_reads_1/2` and `short_reads_platform` from `instrument_platform`; Oxford Nanopore and PacBio runs go in `long_reads` ([#401](https://github.com/nf-core/fetchngs/issues/401)) (by @vagkaratzas)
-- [PR #427](https://github.com/nf-core/fetchngs/pull/427) - Add `--download_method aws` to download SRA runs from the SRA mirror on AWS ([#354](https://github.com/nf-core/fetchngs/issues/354))
+- [PR #427](https://github.com/nf-core/fetchngs/pull/427) - Add `--download_method aws` to download SRA runs from the SRA mirror on AWS ([#354](https://github.com/nf-core/fetchngs/issues/354)) (by @Tabea01)
 - [PR #428](https://github.com/nf-core/fetchngs/pull/428) - The `--input` error message says the file holds one identifier per line, with no header or other columns ([#420](https://github.com/nf-core/fetchngs/issues/420)) (by @vagkaratzas)
-- [PR #430](https://github.com/nf-core/fetchngs/pull/430) - Add `--sample_names` to name downloaded FastQ files and samplesheet samples from a CSV of accessions and name templates, looking up GSMs in NCBI GEO ([#425](https://github.com/nf-core/fetchngs/issues/425))
-- [PR #431](https://github.com/nf-core/fetchngs/pull/431) - `SRA_IDS_TO_RUNINFO` retries truncated or empty ENA replies and then fails, so an id with an experiment that ENA lists without runs now stops the run instead of losing it
+- [PR #430](https://github.com/nf-core/fetchngs/pull/430) - Add `--sample_names` to name downloaded FastQ files and samplesheet samples from a CSV of accessions and name templates, looking up GSMs in NCBI GEO ([#425](https://github.com/nf-core/fetchngs/issues/425)) (by @FelixKrueger)
+- [PR #431](https://github.com/nf-core/fetchngs/pull/431) - `SRA_IDS_TO_RUNINFO` retries truncated or empty ENA replies and then fails, so an id with an experiment that ENA lists without runs now stops the pipeline instead of losing it, and `--ena_metadata_fields` must include `run_accession` (by @FelixKrueger)
 - [PR #432](https://github.com/nf-core/fetchngs/pull/432) - Add `detaxizer` and `viralmetagenome` to `--nf_core_pipeline`: `detaxizer` writes one row per run (`sample` is `<sample>_<run>`) with `short_reads_fastq_1/2` and `long_reads_fastq_1` (Oxford Nanopore and PacBio runs), `viralmetagenome` the run accession as `sample` and the experiment (or `--sample_names` label) as `group`, so `--merge_reads` merges the runs ([#424](https://github.com/nf-core/fetchngs/issues/424)) (by @vagkaratzas)
-- [PR #433](https://github.com/nf-core/fetchngs/pull/433) - Update nf-core modules and subworkflows: `fastqdl`, `pridepy/downloadfile`, `sratools/prefetch`, `custom/sratoolsncbisettings` and `fastq_download_prefetch_fasterqdump_sratools`
-- [PR #436](https://github.com/nf-core/fetchngs/pull/436) - Rename `--skip_fastq_download` to `--skip_download`, because it also skips the download of PRIDE files ([#423](https://github.com/nf-core/fetchngs/issues/423))
+- [PR #433](https://github.com/nf-core/fetchngs/pull/433) - Update nf-core modules and subworkflows: `fastqdl`, `pridepy/downloadfile`, `sratools/prefetch`, `custom/sratoolsncbisettings` and `fastq_download_prefetch_fasterqdump_sratools` (by @Tabea01)
+- [PR #434](https://github.com/nf-core/fetchngs/pull/434) - `SRA_IDS_TO_RUNINFO` requests an ENA reply without runs at most twice, and `docs/usage.md` describes its reply checks (by @FelixKrueger)
+- [PR #436](https://github.com/nf-core/fetchngs/pull/436) - Rename `--skip_fastq_download` to `--skip_download`, because it also skips the download of PRIDE files ([#423](https://github.com/nf-core/fetchngs/issues/423)) (by @Tabea01)
 
 ### Parameters
 
