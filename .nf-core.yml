@@ -26,4 +26,4 @@ template:
     - fastqc
     - igenomes
     - multiqc
-  version: 1.14.0dev
+  version: 2.0.0
