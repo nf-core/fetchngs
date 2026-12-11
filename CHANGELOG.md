@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [PR #433](https://github.com/nf-core/fetchngs/pull/433) - Update nf-core modules and subworkflows: `fastqdl`, `pridepy/downloadfile`, `sratools/prefetch`, `custom/sratoolsncbisettings` and `fastq_download_prefetch_fasterqdump_sratools` (by @Tabea01)
 - [PR #434](https://github.com/nf-core/fetchngs/pull/434) - `SRA_IDS_TO_RUNINFO` requests an ENA reply without runs at most twice, and `docs/usage.md` describes its reply checks (by @FelixKrueger)
 - [PR #436](https://github.com/nf-core/fetchngs/pull/436) - Rename `--skip_fastq_download` to `--skip_download`, because it also skips the download of PRIDE files ([#423](https://github.com/nf-core/fetchngs/issues/423)) (by @Tabea01)
+- [PR #437](https://github.com/nf-core/fetchngs/pull/437) - Update nf-core module `custom/sratoolsncbisettings`: its template no longer runs the unreachable `prefetch` and `fasterq-dump` settings checks (by @vagkaratzas)
 
 ### Parameters
 
