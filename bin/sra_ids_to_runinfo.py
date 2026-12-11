@@ -5,6 +5,7 @@ import argparse
 import csv
 import gzip
 import http.client
+import io
 import logging
 import os
 import re
@@ -94,6 +95,7 @@ ENA_METADATA_FIELDS = (
 )
 
 MAX_ATTEMPTS = 4
+NO_RUNS_ATTEMPTS = 2
 SLEEP_SECONDS = 5
 MAX_RETRY_SECONDS = 300
 TIMEOUT = 60
@@ -105,11 +107,19 @@ NO_RUNS_HINT = (
 
 
 class FetchError(Exception):
-    """A request that failed for good; main() reports it and exits 1."""
+    """A request that failed for good; main() reports it and exits 1. reason is the failure without the retry count."""
+
+    def __init__(self, message, reason=None):
+        super().__init__(message)
+        self.reason = message if reason is None else reason
 
 
 class BadReply(Exception):
-    """A reply with a damaged body; fetch_url requests it again."""
+    """A reply with a damaged body; fetch_url requests it again, up to limit replies of this kind in all."""
+
+    def __init__(self, message, limit=None):
+        super().__init__(message)
+        self.limit = limit
 
 
 class Response:
@@ -407,7 +417,7 @@ def read_tsv(response, accession, ragged=False):
 def read_ena_table(response, accession, fields):
     """Return the rows of an ENA filereport reply; raise BadReply when the table is damaged or empty."""
     if response.status == 204:
-        raise FetchError(f"There is no content for id {accession}. Maybe you lack the right permissions?")
+        raise FetchError(f"{accession}: no content; maybe you lack the right permissions")
     header, rows = read_tsv(response, accession)
     missing = [field for field in fields if field not in header]
     if missing:
@@ -416,7 +426,7 @@ def read_ena_table(response, accession, fields):
         if not RUN_REGEX.fullmatch(row["run_accession"]):
             raise BadReply(f"{accession}: reply line {number} is not a run: {quote_line(line)}")
     if not rows:
-        raise BadReply(f"{accession}: ENA returned no runs. {NO_RUNS_HINT}")
+        raise BadReply(f"{accession}: ENA returned no runs. {NO_RUNS_HINT}", limit=NO_RUNS_ATTEMPTS)
     return [row for _, _, row in rows]
 
 
@@ -492,12 +502,15 @@ def fetch_url(url, check=None):
     Retries network errors, HTTP 429/5xx and replies that check rejects with BadReply.
     """
     started = time.monotonic()
+    limited = 0
     for attempt in range(1, MAX_ATTEMPTS + 1):
         wait = SLEEP_SECONDS * 2 ** (attempt - 1)
+        exhausted = False
         try:
             with urlopen(url, timeout=TIMEOUT) as raw:
                 response = Response(response=raw)
         except HTTPError as e:
+            e.close()
             if e.code != 429 and e.code < 500:
                 raise FetchError(f"{url}: HTTP {e.code} {e.reason}")
             retry_after = e.headers.get("Retry-After", "") if e.headers else ""
@@ -513,8 +526,11 @@ def fetch_url(url, check=None):
                 return check(response)
             except BadReply as e:
                 reason = str(e)
-        if attempt == MAX_ATTEMPTS or time.monotonic() - started + wait > MAX_RETRY_SECONDS:
-            raise FetchError(f"giving up after {attempt} attempt(s): {reason}")
+                if e.limit is not None:
+                    limited += 1
+                    exhausted = limited >= e.limit
+        if exhausted or attempt == MAX_ATTEMPTS or time.monotonic() - started + wait > MAX_RETRY_SECONDS:
+            raise FetchError(f"giving up after {attempt} attempt(s): {reason}", reason=reason)
         logger.warning(f"{reason}; retrying in {wait} s")
         time.sleep(wait)
 
@@ -552,6 +568,8 @@ def fetch_sra_runinfo(file_in, file_out, ena_metadata_fields):
                             writer.writerow(row)
                             run_ids.add(run_accession)
             except FetchError as e:
+                if e.reason.startswith(f"{db_id}: "):
+                    raise
                 raise FetchError(f"{db_id}: {e}") from e
 
 
@@ -615,7 +633,7 @@ def _http_error(code, headers=None):
         hdrs = http.client.HTTPMessage()
         for name, value in headers.items():
             hdrs[name] = value
-    return HTTPError("https://example.org", code, "test", hdrs, None)
+    return HTTPError("https://example.org", code, "test", hdrs, io.BytesIO())
 
 
 def _expect(error, function, *args, **kwargs):
@@ -681,9 +699,21 @@ def _self_test_cases(messages):
     url = "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX1"
     with _FakeServer({"SRX1": [_FakeReply(f"{header}\n"), _FakeReply(good)]}) as server:
         assert len(fetch_url(url, check=read)) == 2 and server.sleeps == [5]
-    with _FakeServer({"SRX1": [_FakeReply(f"{header}\n")]}) as server:
-        _expect(FetchError, fetch_url, url, check=read)
-        assert server.sleeps == [5, 10, 20] and len(server.calls) == 4
+    empty, stray = _FakeReply(f"{header}\n"), _FakeReply(good + "_Premature EOF\n")
+    sequences = (
+        ([empty, empty], FetchError, 2, [5]),
+        ([stray, stray, stray, stray], FetchError, 4, [5, 10, 20]),
+        ([_http_error(503, {}), empty, empty], FetchError, 3, [5, 10]),
+        ([stray, empty, _FakeReply(good)], 2, 3, [5, 10]),
+        ([empty, stray, empty], FetchError, 3, [5, 10]),
+    )
+    for case, (replies, outcome, calls, sleeps) in enumerate(sequences, start=1):
+        with _FakeServer({"SRX1": replies}) as server:
+            if outcome is FetchError:
+                _expect(FetchError, fetch_url, url, check=read)
+            else:
+                assert len(fetch_url(url, check=read)) == outcome
+            assert (len(server.calls), server.sleeps) == (calls, sleeps), f"retry sequence {case}"
     with _FakeServer({"SRX1": [_FakeReply("", status=204)]}) as server:
         _expect(FetchError, fetch_url, url, check=read)
         assert server.sleeps == [] and len(server.calls) == 1
@@ -692,11 +722,12 @@ def _self_test_cases(messages):
         assert fetch_url(fields_url, check=read_ena_fields) == fields and server.sleeps == [5]
     _expect(BadReply, read_ena_fields, _reply("columnId\tdescription\nexperiment_accession\tx\n"))
     _expect(BadReply, read_ena_fields, _reply(returnfields + "extra\tx\ttext\tmore\n"))
-    with _FakeServer({"SRX1": [_http_error(404, {})]}) as server:
+    not_found, unavailable = _http_error(404, {}), _http_error(503, {})
+    with _FakeServer({"SRX1": [not_found]}) as server:
         assert "HTTP 404" in _expect(FetchError, fetch_url, url)
-        assert server.sleeps == [] and len(server.calls) == 1
-    with _FakeServer({"SRX1": [_http_error(503, {}), _FakeReply(good)]}) as server:
-        assert len(fetch_url(url, check=read)) == 2 and server.sleeps == [5]
+        assert server.sleeps == [] and len(server.calls) == 1 and not_found.fp.closed
+    with _FakeServer({"SRX1": [unavailable, _FakeReply(good)]}) as server:
+        assert len(fetch_url(url, check=read)) == 2 and server.sleeps == [5] and unavailable.fp.closed
     with _FakeServer({"SRX1": [_http_error(429, {"Retry-After": "7"}), _FakeReply(good)]}) as server:
         assert len(fetch_url(url, check=read)) == 2 and server.sleeps == [7]
     with _FakeServer({"SRX1": [_http_error(503), _FakeReply(good)]}) as server:
@@ -723,13 +754,30 @@ def _self_test_cases(messages):
             assert server.calls == ["SRR1", "SRX1", "SRX1"]
         assert len(out.read_text().splitlines()) == 3
 
+        ids.write_text("SRX1\n")
+        with _FakeServer({"SRX1": [empty]}):
+            message = _expect(FetchError, fetch_sra_runinfo, ids, out, fields)
+        assert message.startswith("giving up after 2 attempt(s): SRX1: ENA returned no runs")
+        assert message.count("SRX1: ") == 1
+        with _FakeServer({"SRX1": [_http_error(503, {})]}):
+            message = _expect(FetchError, fetch_sra_runinfo, ids, out, fields)
+        assert message.startswith("SRX1: giving up after 4 attempt(s): https://") and "SRX1: HTTP 503" in message
+        with _FakeServer({"SRX1": [_FakeReply("", status=204)]}):
+            message = _expect(FetchError, fetch_sra_runinfo, ids, out, fields)
+        assert message == "SRX1: no content; maybe you lack the right permissions"
+        ids.write_text("SRR1\n")
+        with _FakeServer({"SRR1": [_FakeReply("run_accession\texperiment_accession\n")]}):
+            message = _expect(FetchError, fetch_sra_runinfo, ids, out, fields)
+        assert message.startswith("giving up after 2 attempt(s): SRR1: ENA returned no runs")
+        assert message.count("SRR1: ") == 1
+
         ids.write_text("GSE1\n")
         DatabaseResolver.expand_identifier = staticmethod(lambda identifier: ["SRX1"])
         routes = {"returnFields": [_FakeReply(returnfields)], "SRX1": [_FakeReply(f"{header}\n")]}
         with _FakeServer(routes) as server:
             assert main([str(ids), str(out), "-ef", ",".join(fields)]) == 1
-            assert server.sleeps == [5, 10, 20]
-        assert messages[-1].startswith("GSE1: giving up after 4 attempt(s): SRX1: ENA returned no runs")
+            assert server.sleeps == [5]
+        assert messages[-1].startswith("GSE1: giving up after 2 attempt(s): SRX1: ENA returned no runs")
 
         with _FakeServer({}) as server:
             assert _expect(SystemExit, main, [str(ids), str(out), "-ef", "experiment_accession"]) == "1"

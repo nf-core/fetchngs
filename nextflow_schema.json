@@ -83,10 +83,10 @@
                     "help_text": "Allows additional arguments to be passed to fastq-dl such as selecting HTTP protocol via --extra_fastqdl_args '--protocol https'",
                     "fa_icon": "fas fa-terminal"
                 },
-                "skip_fastq_download": {
+                "skip_download": {
                     "type": "boolean",
                     "fa_icon": "fas fa-fast-forward",
-                    "description": "Only download metadata for public data database ids and don't download the FastQ files."
+                    "description": "Only download metadata for public data database ids and don't download any data files."
                 },
                 "proteomics_file_categories": {
                     "type": "string",
@@ -242,6 +242,13 @@
                     "type": "boolean",
                     "fa_icon": "fas fa-times-circle",
                     "description": "This parameter has been deprecated. Please use '--download_method sratools' instead.",
+                    "enum": [false],
+                    "hidden": true
+                },
+                "skip_fastq_download": {
+                    "type": "boolean",
+                    "fa_icon": "fas fa-times-circle",
+                    "description": "This parameter has been deprecated. Please use '--skip_download' instead.",
                     "enum": [false],
                     "hidden": true
                 },

@@ -22,7 +22,7 @@
             "nextflow": "25.10.4"
         }
     },
-    "Should emit metadata - skip_fastq_download": {
+    "Should emit metadata - skip_download": {
         "content": [
             [
                 {
