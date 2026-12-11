@@ -4,8 +4,8 @@ process SRA_IDS_TO_RUNINFO {
 
     conda "${moduleDir}/environment.yml"
     container "${workflow.containerEngine in ['singularity', 'apptainer'] && !task.ext.singularity_pull_docker_container
-        ? 'https://depot.galaxyproject.org/singularity/python:3.9--1'
-        : 'biocontainers/python:3.9--1'}"
+        ? 'https://depot.galaxyproject.org/singularity/python:3.13.7'
+        : 'quay.io/biocontainers/python:3.13.7'}"
 
     input:
     val id
@@ -26,7 +26,9 @@ process SRA_IDS_TO_RUNINFO {
     """
 
     stub:
+    // Stub runs have no network, so run the script's offline checks instead
     """
+    sra_ids_to_runinfo.py --self-test
     touch ${id}.runinfo.tsv
     """
 }

@@ -1,0 +1,33 @@
+{
+    "-profile test --sample_names": {
+        "content": [
+            {
+                "MULTIQC_MAPPINGS_CONFIG": {
+                    "python": "3.9.5"
+                },
+                "SRA_FASTQ_FTP": {
+                    "wget": "1.25.0"
+                },
+                "SRA_IDS_TO_RUNINFO": {
+                    "python": "3.13.7"
+                },
+                "SRA_RUNINFO_TO_FTP": {
+                    "python": "3.9.5"
+                }
+            },
+            [
+                "DRR028935_day0_RNA-Seq_1.fastq.gz",
+                "DRR028935_day0_RNA-Seq_2.fastq.gz",
+                "SRR9984183_Defluviitaleaceae_bacterium_WGS.fastq.gz",
+                "md5/DRR028935_day0_RNA-Seq_1.fastq.gz.md5",
+                "md5/DRR028935_day0_RNA-Seq_2.fastq.gz.md5",
+                "md5/SRR9984183_Defluviitaleaceae_bacterium_WGS.fastq.gz.md5"
+            ]
+        ],
+        "timestamp": "2026-12-01T21:27:31.231783",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

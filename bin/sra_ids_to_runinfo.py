@@ -2,17 +2,20 @@
 
 
 import argparse
-import cgi
 import csv
 import gzip
+import http.client
+import io
 import logging
 import os
 import re
 import sys
+import tempfile
 import zlib
+from functools import partial
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import urlopen
 import json
 import time
@@ -91,6 +94,33 @@ ENA_METADATA_FIELDS = (
     "fastq_aspera",
 )
 
+MAX_ATTEMPTS = 4
+NO_RUNS_ATTEMPTS = 2
+SLEEP_SECONDS = 5
+MAX_RETRY_SECONDS = 300
+TIMEOUT = 60
+RUN_REGEX = re.compile(r"^[SED]RR\d+$")
+NO_RUNS_HINT = (
+    "ENA may not have them yet (not mirrored from SRA) or they may be suppressed, withdrawn or controlled access; "
+    "give the input as the accessions ENA lists"
+)
+
+
+class FetchError(Exception):
+    """A request that failed for good; main() reports it and exits 1. reason is the failure without the retry count."""
+
+    def __init__(self, message, reason=None):
+        super().__init__(message)
+        self.reason = message if reason is None else reason
+
+
+class BadReply(Exception):
+    """A reply with a damaged body; fetch_url requests it again, up to limit replies of this kind in all."""
+
+    def __init__(self, message, limit=None):
+        super().__init__(message)
+        self.limit = limit
+
 
 class Response:
     """
@@ -157,8 +187,7 @@ class Response:
     def text(self, encoding=None):
         """Return the response's body as a decoded string."""
         if encoding is None:
-            _, params = cgi.parse_header(self._response.getheader("Content-Type", ""))
-            encoding = params.get("charset", "utf-8")
+            encoding = self._response.headers.get_content_charset("utf-8")
         return self.body.decode(encoding)
 
 
@@ -289,9 +318,11 @@ class DatabaseResolver:
             "result": "read_run",
             "fields": ",".join(fields),
         }
-        response = fetch_url(f"https://www.ebi.ac.uk/ena/portal/api/filereport?{urlencode(params)}")
-        cls._content_check(response, identifier)
-        return [row["experiment_accession"] for row in open_table(response, delimiter="\t")]
+        rows = fetch_url(
+            f"https://www.ebi.ac.uk/ena/portal/api/filereport?{urlencode(params)}",
+            check=partial(read_ena_table, accession=identifier, fields=fields),
+        )
+        return [row["experiment_accession"] for row in rows]
 
 
 class ENAMetadataFetcher:
@@ -306,7 +337,8 @@ class ENAMetadataFetcher:
             **kwargs: Passed to parent constructor.
         """
         super().__init__(**kwargs)
-        self._params = {"result": "read_run", "fields": ",".join(ena_metadata_fields)}
+        self._fields = list(ena_metadata_fields)
+        self._params = {"result": "read_run", "fields": ",".join(self._fields)}
 
     def open_experiment_table(self, accession):
         """
@@ -316,20 +348,14 @@ class ENAMetadataFetcher:
             accession (str): An ENA experiment accession.
 
         Returns:
-            csv.DictReader: A CSV reader instance of the metadata.
+            list: The checked rows of the metadata table, one dict per run.
 
         """
         params = {**self._params, "accession": accession}
-        response = fetch_url(f"https://www.ebi.ac.uk/ena/portal/api/filereport?{urlencode(params)}")
-        self._content_check(response, accession)
-        return open_table(response, delimiter="\t")
-
-    @classmethod
-    def _content_check(cls, response, identifier):
-        """Check that the response has content or terminate."""
-        if response.status == 204:
-            logger.error(f"There is no content for id {identifier}. Maybe you lack the right " f"permissions?")
-            sys.exit(1)
+        return fetch_url(
+            f"https://www.ebi.ac.uk/ena/portal/api/filereport?{urlencode(params)}",
+            check=partial(read_ena_table, accession=accession, fields=self._fields),
+        )
 
 
 def open_table(response, delimiter=","):
@@ -347,6 +373,72 @@ def open_table(response, delimiter=","):
     return csv.DictReader(response.text().splitlines(), delimiter=delimiter)
 
 
+def decode_reply(response, accession):
+    """Return the body of a reply as text; raise BadReply when it cannot be decoded."""
+    try:
+        return response.text()
+    except (zlib.error, EOFError, gzip.BadGzipFile, LookupError, ValueError) as e:
+        raise BadReply(f"{accession}: reply cannot be decoded: {e}")
+
+
+def quote_line(line):
+    """Return the start of a reply line for an error message."""
+    return repr(line[:80])
+
+
+def read_tsv(response, accession, ragged=False):
+    """Return the header and the (line number, line, row) of an ENA TSV reply; raise BadReply when it is damaged.
+
+    ragged allows rows with fewer cells than the header, as in returnFields replies.
+    """
+    text = decode_reply(response, accession).replace("\r\n", "\n")
+    if not text.strip():
+        raise BadReply(f"{accession}: empty reply")
+    if not text.endswith("\n"):
+        last = text.rsplit("\n", 1)[-1]
+        raise BadReply(f"{accession}: reply does not end in a newline: {quote_line(last)}")
+    # ENA TSV has no quoting and ends each line with a newline, so values may hold any other character
+    lines = text.split("\n")
+    header = lines[0].split("\t")
+    rows = []
+    for number, line in enumerate(lines[1:], start=2):
+        if not line:
+            continue
+        cells = line.split("\t")
+        if len(cells) > len(header) or (len(cells) < len(header) and not ragged):
+            raise BadReply(
+                f"{accession}: reply line {number} has {len(cells)} fields, the header {len(header)}: "
+                f"{quote_line(line)}"
+            )
+        rows.append((number, line, dict(zip(header, cells))))
+    return header, rows
+
+
+def read_ena_table(response, accession, fields):
+    """Return the rows of an ENA filereport reply; raise BadReply when the table is damaged or empty."""
+    if response.status == 204:
+        raise FetchError(f"{accession}: no content; maybe you lack the right permissions")
+    header, rows = read_tsv(response, accession)
+    missing = [field for field in fields if field not in header]
+    if missing:
+        raise BadReply(f"{accession}: reply lacks the columns {', '.join(missing)}")
+    for number, line, row in rows:
+        if not RUN_REGEX.fullmatch(row["run_accession"]):
+            raise BadReply(f"{accession}: reply line {number} is not a run: {quote_line(line)}")
+    if not rows:
+        raise BadReply(f"{accession}: ENA returned no runs. {NO_RUNS_HINT}", limit=NO_RUNS_ATTEMPTS)
+    return [row for _, _, row in rows]
+
+
+def read_ena_fields(response):
+    """Return the field names of an ENA returnFields reply; raise BadReply when the table is damaged or incomplete."""
+    header, rows = read_tsv(response, "returnFields", ragged=True)
+    names = [row.get("columnId", "") for _, _, row in rows]
+    if "columnId" not in header or not all(names) or "run_accession" not in names:
+        raise BadReply(f"returnFields: reply has no complete columnId table: {quote_line(' '.join(header))}")
+    return names
+
+
 def parse_args(args=None):
     parser = argparse.ArgumentParser(
         description="Download and create a run information metadata file from SRA / " "ENA / DDBJ / GEO identifiers.",
@@ -356,12 +448,14 @@ def parse_args(args=None):
         "file_in",
         metavar="FILE_IN",
         type=Path,
+        nargs="?",
         help="File containing database identifiers, one per line.",
     )
     parser.add_argument(
         "file_out",
         metavar="FILE_OUT",
         type=Path,
+        nargs="?",
         help="Output file in tab-delimited format.",
     )
     parser.add_argument(
@@ -378,7 +472,11 @@ def parse_args(args=None):
         choices=("CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"),
         default="WARNING",
     )
-    return parser.parse_args(args)
+    parser.add_argument("--self-test", action="store_true", help="Run offline checks of the reply handling and exit.")
+    parsed = parser.parse_args(args)
+    if not parsed.self_test and (parsed.file_in is None or parsed.file_out is None):
+        parser.error("FILE_IN and FILE_OUT are required unless --self-test is given")
+    return parsed
 
 
 def validate_fields_parameter(param, valid_vals, param_desc):
@@ -398,57 +496,48 @@ def validate_fields_parameter(param, valid_vals, param_desc):
         sys.exit(1)
 
 
-def fetch_url(url):
-    """Return a response object for the given URL and handle errors appropriately."""
-    sleep_time = 5  # Hardcode sleep duration in seconds
-    max_num_attempts = 3  # Hardcode max number of request attempts
-    attempt = 0
+def fetch_url(url, check=None):
+    """Return the response for url, or check(response) when check is given.
 
-    try:
-        with urlopen(url) as response:
-            return Response(response=response)
-
-    except HTTPError as e:
-        if e.status == 429:
-            # If the response is 429, sleep and retry
-            if "Retry-After" in e.headers:
-                retry_after = int(e.headers["Retry-After"])
-                logging.warning(f"Received 429 response from server. Retrying after {retry_after} seconds...")
-                time.sleep(retry_after)
-            else:
-                logging.warning(f"Received 429 response from server. Retrying in {sleep_time} seconds...")
-                time.sleep(sleep_time)
-                sleep_time *= 2  # Increment sleep time
-            attempt += 1
-            return fetch_url(url)  # Recursive call to retry request
-
-        elif e.status == 500:
-            # If the response is 500, sleep and retry max 3 times
-            if attempt <= max_num_attempts:
-                logging.warning(f"Received 500 response from server. Retrying in {sleep_time} seconds...")
-                time.sleep(sleep_time)
-                sleep_time *= 2
-                attempt += 1
-                return fetch_url(url)
-            else:
-                logging.error("Exceeded max request attempts. Exiting.")
-                sys.exit(1)
-
-    except URLError as e:
-        logger.error("We failed to reach a server.")
-        logger.error(f"Reason: {e.reason}")
-        sys.exit(1)
+    Retries network errors, HTTP 429/5xx and replies that check rejects with BadReply.
+    """
+    started = time.monotonic()
+    limited = 0
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        wait = SLEEP_SECONDS * 2 ** (attempt - 1)
+        exhausted = False
+        try:
+            with urlopen(url, timeout=TIMEOUT) as raw:
+                response = Response(response=raw)
+        except HTTPError as e:
+            e.close()
+            if e.code != 429 and e.code < 500:
+                raise FetchError(f"{url}: HTTP {e.code} {e.reason}")
+            retry_after = e.headers.get("Retry-After", "") if e.headers else ""
+            if retry_after.isdigit():
+                wait = int(retry_after)
+            reason = f"{url}: HTTP {e.code}"
+        except (URLError, OSError, http.client.HTTPException) as e:
+            reason = f"{url}: {getattr(e, 'reason', e)}"
+        else:
+            if check is None:
+                return response
+            try:
+                return check(response)
+            except BadReply as e:
+                reason = str(e)
+                if e.limit is not None:
+                    limited += 1
+                    exhausted = limited >= e.limit
+        if exhausted or attempt == MAX_ATTEMPTS or time.monotonic() - started + wait > MAX_RETRY_SECONDS:
+            raise FetchError(f"giving up after {attempt} attempt(s): {reason}", reason=reason)
+        logger.warning(f"{reason}; retrying in {wait} s")
+        time.sleep(wait)
 
 
 def get_ena_fields():
     params = {"dataPortal": "ena", "format": "tsv", "result": "read_run"}
-    return [
-        row["columnId"]
-        for row in open_table(
-            fetch_url(f"https://www.ebi.ac.uk/ena/portal/api/returnFields?{urlencode(params)}"),
-            delimiter="\t",
-        )
-    ]
+    return fetch_url(f"https://www.ebi.ac.uk/ena/portal/api/returnFields?{urlencode(params)}", check=read_ena_fields)
 
 
 def fetch_sra_runinfo(file_in, file_out, ena_metadata_fields):
@@ -467,31 +556,258 @@ def fetch_sra_runinfo(file_in, file_out, ena_metadata_fields):
                 id_str = ", ".join([x + "*" for x in PREFIX_LIST])
                 logger.error(f"Please provide a valid database id starting with {id_str}!\n" f"Line: '{line.strip()}'")
                 sys.exit(1)
-            ids = DatabaseResolver.expand_identifier(db_id)
-            if not ids:
-                logger.error(f"No matches found for database id {db_id}!\nLine: '{line.strip()}'")
-                sys.exit(1)
-            for accession in ids:
-                for row in ena_fetcher.open_experiment_table(accession):
-                    run_accession = row["run_accession"]
-                    if run_accession not in run_ids:
-                        writer.writerow(row)
-                        run_ids.add(run_accession)
+            try:
+                ids = DatabaseResolver.expand_identifier(db_id)
+                if not ids:
+                    logger.error(f"No matches found for database id {db_id}!\nLine: '{line.strip()}'")
+                    sys.exit(1)
+                for accession in ids:
+                    for row in ena_fetcher.open_experiment_table(accession):
+                        run_accession = row["run_accession"]
+                        if run_accession not in run_ids:
+                            writer.writerow(row)
+                            run_ids.add(run_accession)
+            except FetchError as e:
+                if e.reason.startswith(f"{db_id}: "):
+                    raise
+                raise FetchError(f"{db_id}: {e}") from e
+
+
+class _FakeReply:
+    """An HTTP reply shaped like http.client.HTTPResponse, for the self-test."""
+
+    def __init__(self, body, status=200, headers=None):
+        self._body = body.encode() if isinstance(body, str) else body
+        self.status = status
+        self.reason = "OK"
+        self.headers = http.client.HTTPMessage()
+        for name, value in (headers or {}).items():
+            self.headers[name] = value
+
+    def read(self):
+        return self._body
+
+    def getheader(self, name, default=None):
+        return self.headers.get(name, default)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class _FakeServer:
+    """Answers requests from queues of replies keyed by accession or endpoint; the last reply repeats."""
+
+    def __init__(self, routes):
+        self.routes = {key: list(replies) for key, replies in routes.items()}
+        self.calls = []
+        self.sleeps = []
+
+    def urlopen(self, url, timeout=None):
+        parsed = urlparse(url)
+        key = parse_qs(parsed.query).get("accession", [parsed.path.rsplit("/", 1)[-1]])[0]
+        self.calls.append(key)
+        replies = self.routes[key]
+        reply = replies.pop(0) if len(replies) > 1 else replies[0]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    def __enter__(self):
+        global urlopen
+        self._saved = (urlopen, time.sleep)
+        urlopen, time.sleep = self.urlopen, self.sleeps.append
+        return self
+
+    def __exit__(self, *exc):
+        global urlopen
+        urlopen, time.sleep = self._saved
+        return False
+
+
+def _http_error(code, headers=None):
+    hdrs = None
+    if headers is not None:
+        hdrs = http.client.HTTPMessage()
+        for name, value in headers.items():
+            hdrs[name] = value
+    return HTTPError("https://example.org", code, "test", hdrs, io.BytesIO())
+
+
+def _expect(error, function, *args, **kwargs):
+    try:
+        function(*args, **kwargs)
+    except error as e:
+        return str(e)
+    raise AssertionError(f"{function.__name__} did not raise {error.__name__}")
+
+
+def self_test():
+    """Offline checks with replies shaped like ENA output."""
+    saved_handlers, saved_level = logger.handlers[:], logger.level
+    saved_expand = DatabaseResolver.__dict__["expand_identifier"]
+    messages = []
+    capture = logging.Handler()
+    capture.emit = lambda record: messages.append(record.getMessage())
+    logger.handlers, logger.level = [capture], logging.WARNING
+    try:
+        _self_test_cases(messages)
+    finally:
+        DatabaseResolver.expand_identifier = saved_expand
+        logger.handlers, logger.level = saved_handlers, saved_level
+    print("self-test passed")
+
+
+def _self_test_cases(messages):
+    fields = ["run_accession", "experiment_accession", "sample_title", "fastq_ftp"]
+    header = "\t".join(fields)
+    good = f"{header}\nSRR1\tSRX1\tcortex\tftp.sra.ebi.ac.uk/SRR1_1.fastq.gz\nSRR2\tSRX1\tcortex\t\n"
+    # returnFields replies leave out an empty description, as for "aligned"
+    returnfields = "columnId\tdescription\ttype\n" + "".join(f"{field}\tx\ttext\n" for field in fields[:-1])
+    returnfields += f"{fields[-1]}\ttext\n"
+    read = partial(read_ena_table, accession="SRX1", fields=fields)
+
+    def _reply(*args, **kwargs):
+        return Response(response=_FakeReply(*args, **kwargs))
+
+    assert [row["run_accession"] for row in read(_reply(good))] == ["SRR1", "SRR2"]
+    assert read(_reply(good))[1]["fastq_ftp"] == ""
+    for body in (
+        good + "_Premature EOF\n",
+        good + "_Premature EOF\t\t\t\n",
+        f"{header}\n",
+        "",
+        good + "SRR3\tSRX1\n",
+        good + "SRR3\tSRX1\tcortex\t\textra\n",
+        "run_accession\tsample_title\nSRR1\tcortex\n",
+        good[:-1],
+        good[:-30],
+    ):
+        _expect(BadReply, read, _reply(body))
+    for value in ("Brain\u2028cortex", "Brain\x0ccortex", "Brain\x85cortex", "Brain\rcortex", "x" * 200_000):
+        rows = read(_reply(f"{header}\nSRR1\tSRX1\t{value}\t\n"))
+        assert [row["sample_title"] for row in rows] == [value]
+    assert len(read(_reply(good.replace("\n", "\r\n")))) == 2
+    assert "ENA may not have them" in _expect(BadReply, read, _reply(f"{header}\n"))
+    quoted = read(_reply(f'{header}\nSRR1\tSRX1\t"Brain cortex\t\nSRR2\tSRX1\tx\t\n'))
+    assert [row["sample_title"] for row in quoted] == ['"Brain cortex', "x"]
+    _expect(FetchError, read, _reply("", status=204))
+    _expect(BadReply, read, _reply(b"not gzip", headers={"Content-Encoding": "gzip"}))
+
+    url = "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX1"
+    with _FakeServer({"SRX1": [_FakeReply(f"{header}\n"), _FakeReply(good)]}) as server:
+        assert len(fetch_url(url, check=read)) == 2 and server.sleeps == [5]
+    empty, stray = _FakeReply(f"{header}\n"), _FakeReply(good + "_Premature EOF\n")
+    sequences = (
+        ([empty, empty], FetchError, 2, [5]),
+        ([stray, stray, stray, stray], FetchError, 4, [5, 10, 20]),
+        ([_http_error(503, {}), empty, empty], FetchError, 3, [5, 10]),
+        ([stray, empty, _FakeReply(good)], 2, 3, [5, 10]),
+        ([empty, stray, empty], FetchError, 3, [5, 10]),
+    )
+    for case, (replies, outcome, calls, sleeps) in enumerate(sequences, start=1):
+        with _FakeServer({"SRX1": replies}) as server:
+            if outcome is FetchError:
+                _expect(FetchError, fetch_url, url, check=read)
+            else:
+                assert len(fetch_url(url, check=read)) == outcome
+            assert (len(server.calls), server.sleeps) == (calls, sleeps), f"retry sequence {case}"
+    with _FakeServer({"SRX1": [_FakeReply("", status=204)]}) as server:
+        _expect(FetchError, fetch_url, url, check=read)
+        assert server.sleeps == [] and len(server.calls) == 1
+    fields_url = "https://www.ebi.ac.uk/ena/portal/api/returnFields?result=read_run"
+    with _FakeServer({"returnFields": [_FakeReply(returnfields[:-5]), _FakeReply(returnfields)]}) as server:
+        assert fetch_url(fields_url, check=read_ena_fields) == fields and server.sleeps == [5]
+    _expect(BadReply, read_ena_fields, _reply("columnId\tdescription\nexperiment_accession\tx\n"))
+    _expect(BadReply, read_ena_fields, _reply(returnfields + "extra\tx\ttext\tmore\n"))
+    not_found, unavailable = _http_error(404, {}), _http_error(503, {})
+    with _FakeServer({"SRX1": [not_found]}) as server:
+        assert "HTTP 404" in _expect(FetchError, fetch_url, url)
+        assert server.sleeps == [] and len(server.calls) == 1 and not_found.fp.closed
+    with _FakeServer({"SRX1": [unavailable, _FakeReply(good)]}) as server:
+        assert len(fetch_url(url, check=read)) == 2 and server.sleeps == [5] and unavailable.fp.closed
+    with _FakeServer({"SRX1": [_http_error(429, {"Retry-After": "7"}), _FakeReply(good)]}) as server:
+        assert len(fetch_url(url, check=read)) == 2 and server.sleeps == [7]
+    with _FakeServer({"SRX1": [_http_error(503), _FakeReply(good)]}) as server:
+        assert len(fetch_url(url, check=read)) == 2 and server.sleeps == [5]
+    with _FakeServer({"SRX1": [URLError("connection reset"), _FakeReply(good)]}) as server:
+        assert len(fetch_url(url, check=read)) == 2 and server.sleeps == [5]
+    with _FakeServer({"SRX1": [_http_error(429, {"Retry-After": "400"})]}) as server:
+        _expect(FetchError, fetch_url, url)
+        assert server.sleeps == []
+
+    erx = "run_accession\texperiment_accession\nSRR1\tSRX1\nSRR2\tSRX1\n"
+    with tempfile.TemporaryDirectory() as tmp:
+        ids, out = Path(tmp, "id.txt"), Path(tmp, "out.tsv")
+        ids.write_text("SRX1\n")
+        with _FakeServer({"SRX1": [_FakeReply(good + "_Premature EOF\n"), _FakeReply(good)]}) as server:
+            fetch_sra_runinfo(ids, out, fields)
+            assert server.sleeps == [5]
+        lines = out.read_text().splitlines()
+        assert lines[0] == header and [line.split("\t")[0] for line in lines[1:]] == ["SRR1", "SRR2"]
+
+        ids.write_text("SRR1\n")
+        with _FakeServer({"SRR1": [_FakeReply(erx)], "SRX1": [_FakeReply(good)]}) as server:
+            fetch_sra_runinfo(ids, out, fields)
+            assert server.calls == ["SRR1", "SRX1", "SRX1"]
+        assert len(out.read_text().splitlines()) == 3
+
+        ids.write_text("SRX1\n")
+        with _FakeServer({"SRX1": [empty]}):
+            message = _expect(FetchError, fetch_sra_runinfo, ids, out, fields)
+        assert message.startswith("giving up after 2 attempt(s): SRX1: ENA returned no runs")
+        assert message.count("SRX1: ") == 1
+        with _FakeServer({"SRX1": [_http_error(503, {})]}):
+            message = _expect(FetchError, fetch_sra_runinfo, ids, out, fields)
+        assert message.startswith("SRX1: giving up after 4 attempt(s): https://") and "SRX1: HTTP 503" in message
+        with _FakeServer({"SRX1": [_FakeReply("", status=204)]}):
+            message = _expect(FetchError, fetch_sra_runinfo, ids, out, fields)
+        assert message == "SRX1: no content; maybe you lack the right permissions"
+        ids.write_text("SRR1\n")
+        with _FakeServer({"SRR1": [_FakeReply("run_accession\texperiment_accession\n")]}):
+            message = _expect(FetchError, fetch_sra_runinfo, ids, out, fields)
+        assert message.startswith("giving up after 2 attempt(s): SRR1: ENA returned no runs")
+        assert message.count("SRR1: ") == 1
+
+        ids.write_text("GSE1\n")
+        DatabaseResolver.expand_identifier = staticmethod(lambda identifier: ["SRX1"])
+        routes = {"returnFields": [_FakeReply(returnfields)], "SRX1": [_FakeReply(f"{header}\n")]}
+        with _FakeServer(routes) as server:
+            assert main([str(ids), str(out), "-ef", ",".join(fields)]) == 1
+            assert server.sleeps == [5]
+        assert messages[-1].startswith("GSE1: giving up after 2 attempt(s): SRX1: ENA returned no runs")
+
+        with _FakeServer({}) as server:
+            assert _expect(SystemExit, main, [str(ids), str(out), "-ef", "experiment_accession"]) == "1"
+            assert server.calls == []
 
 
 def main(args=None):
     args = parse_args(args)
     logging.basicConfig(level=args.log_level, format="[%(levelname)s] %(message)s")
+    if args.self_test:
+        self_test()
+        return 0
     if not args.file_in.is_file():
         logger.error(f"The given input file {args.file_in} was not found!")
         sys.exit(1)
+    if "run_accession" not in args.ena_metadata_fields.split(","):
+        logger.error("--ena_metadata_fields must include run_accession")
+        sys.exit(1)
     args.file_out.parent.mkdir(parents=True, exist_ok=True)
-    ena_metadata_fields = validate_fields_parameter(
-        args.ena_metadata_fields,
-        valid_vals=get_ena_fields(),
-        param_desc="--ena_metadata_fields",
-    )
-    fetch_sra_runinfo(args.file_in, args.file_out, ena_metadata_fields)
+    try:
+        ena_metadata_fields = validate_fields_parameter(
+            args.ena_metadata_fields,
+            valid_vals=get_ena_fields(),
+            param_desc="--ena_metadata_fields",
+        )
+        fetch_sra_runinfo(args.file_in, args.file_out, ena_metadata_fields)
+    except FetchError as e:
+        logger.critical(str(e))
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

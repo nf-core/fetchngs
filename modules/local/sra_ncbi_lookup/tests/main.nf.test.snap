@@ -1,0 +1,23 @@
+{
+    "Should run the offline self-test - stub": {
+        "content": [
+            {
+                "tsv": [
+                    "ncbi_lookup.tsv:md5,ea92606fd22d0b216828f4344082271e"
+                ],
+                "versions_python": [
+                    [
+                        "SRA_NCBI_LOOKUP",
+                        "python",
+                        "3.13.7"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-01T22:35:16.354442",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

@@ -6,7 +6,16 @@
     "type": "array",
     "items": {
         "type": "string",
-        "pattern": "^(((SR|ER|DR)[APRSX])|(SAM(N|EA|D))|(PRJ(NA|EB|DB))|(GS[EM]))(\\d+)$",
-        "errorMessage": "Please provide a valid SRA, ENA, DDBJ or GEO identifier"
+        "anyOf": [
+            {
+                "title": "sra",
+                "pattern": "^(((SR|ER|DR)[APRSX])|(SAM(N|EA|D))|(PRJ(NA|EB|DB))|(GS[EM]))(\\d+)$"
+            },
+            {
+                "title": "pride",
+                "pattern": "^PXD\\d{6,}$"
+            }
+        ],
+        "errorMessage": "Please provide one valid SRA, ENA, DDBJ, GEO or PRIDE identifier per line, with no header or other columns"
     }
 }

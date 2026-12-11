@@ -3,6 +3,102 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [[2.0.0](https://github.com/nf-core/fetchngs/releases/tag/2.0.0)] - 2026-12-11
+
+### Credits
+
+Special thanks to the following for their contributions to the release:
+
+- [Alexander Peltzer](https://github.com/apeltzer)
+- [Cameron Lloyd](https://github.com/camlloyd)
+- [Daniel Lundin](https://github.com/erikrikarddaniel)
+- [Daniel Straub](https://github.com/d4straub)
+- [Evangelos Karatzas](https://github.com/vagkaratzas)
+- [Famke Bäuerle](https://github.com/famosab)
+- [Felix Krueger](https://github.com/FelixKrueger)
+- [Filipe Tessaro](https://github.com/filipetessaro)
+- [Marvin B.](https://github.com/bymarvin)
+- [Matthias Hörtenhuber](https://github.com/mashehu)
+- [Maxime Ulysse Garcia](https://github.com/maxulysse)
+- [Moray Smith](https://github.com/SwiftSeal)
+- [Tabea Attig](https://github.com/Tabea01)
+
+Thank you to everyone else that has contributed by reporting bugs, enhancements or in any other way, shape or form.
+
+### :warning: Major enhancements
+
+- Proteomics data: PRIDE project ids (`PXD...`) are now accepted as input. fetchngs fetches their file metadata and downloads their files, published under `proteomics/`.
+- SRA outputs have moved under `ngs/`: `fastq/`, `metadata/`, `samplesheet/` and `custom/` are now `ngs/fastq/`, `ngs/metadata/`, `ngs/samplesheet/` and `ngs/custom/`. Update any downstream step that reads these paths, e.g. `ngs/samplesheet/samplesheet.csv`.
+- `--skip_fastq_download` has been renamed to `--skip_download`, because it also skips the download of PRIDE files.
+- `--nf_core_pipeline mag` now writes the columns nf-core/mag 5.x reads: `sample,run,group,short_reads_1,short_reads_2,short_reads_platform,long_reads,long_reads_platform`, instead of `fastq_1` and `fastq_2`.
+- `--ena_metadata_fields` must include `run_accession`, and an id with an experiment that ENA lists without runs now stops the pipeline instead of being dropped.
+
+### Enhancements & fixes
+
+- [PR #400](https://github.com/nf-core/fetchngs/pull/400) - Back to dev (by @maxulysse)
+- [PR #402](https://github.com/nf-core/fetchngs/pull/402) - Render metro map with nf-metro 2.1.0 (by @camlloyd)
+- [PR #403](https://github.com/nf-core/fetchngs/pull/403) - Replace removed `cgi` module in `sra_ids_to_runinfo.py` and update `SRA_IDS_TO_RUNINFO` to Python 3.13.7 (by @bymarvin)
+- [PR #408](https://github.com/nf-core/fetchngs/pull/408) - Move module configs into `conf/modules.config` and respect `publish_dir_mode` for `FASTQDL` outputs (by @Tabea01)
+- [PR #409](https://github.com/nf-core/fetchngs/pull/409) - Move SRA download steps into a `SRA_FETCH_FASTQ` subworkflow (by @Tabea01)
+- [PR #410](https://github.com/nf-core/fetchngs/pull/410) - Route input ids to a subworkflow by their source, defined in `assets/schema_input.json` (by @Tabea01)
+- [PR #411](https://github.com/nf-core/fetchngs/pull/411) - Request 1 CPU and 1 GB for `SRA_FASTQ_FTP` instead of 2 CPUs and 12 GB, so the pipeline runs on machines with less than 12 GB of memory ([#407](https://github.com/nf-core/fetchngs/issues/407)) (by @filipetessaro)
+- [PR #412](https://github.com/nf-core/fetchngs/pull/412) - Template update for nf-core/tools v4.2.1 (by @maxulysse)
+- [PR #415](https://github.com/nf-core/fetchngs/pull/415) - Add option to pass extra arguments to fastq-dl via `extra_fastqdl_args` (by @SwiftSeal)
+- [PR #417](https://github.com/nf-core/fetchngs/pull/417) - Publish SRA outputs under `ngs/`: `fastq/`, `metadata/`, `samplesheet/` and `custom/` have moved to `ngs/fastq/`, `ngs/metadata/`, `ngs/samplesheet/` and `ngs/custom/`. (by @Tabea01)
+- [PR #418](https://github.com/nf-core/fetchngs/pull/418) - Update aspera-cli to 4.28.0 (by @Tabea01)
+- [PR #419](https://github.com/nf-core/fetchngs/pull/419) - Template update for nf-core/tools v4.2.2 (by @maxulysse)
+- [PR #421](https://github.com/nf-core/fetchngs/pull/421) - Fetch file metadata for PRIDE ids, published under `proteomics/metadata/` (by @Tabea01)
+- [PR #422](https://github.com/nf-core/fetchngs/pull/422) - Download files of PRIDE projects (by @Tabea01)
+- [PR #426](https://github.com/nf-core/fetchngs/pull/426) - `--nf_core_pipeline mag` writes the columns nf-core/mag 5.x reads: `run`, `group` (the study accession), `short_reads_1/2` and `short_reads_platform` from `instrument_platform`; Oxford Nanopore and PacBio runs go in `long_reads` ([#401](https://github.com/nf-core/fetchngs/issues/401)) (by @vagkaratzas)
+- [PR #427](https://github.com/nf-core/fetchngs/pull/427) - Add `--download_method aws` to download SRA runs from the SRA mirror on AWS ([#354](https://github.com/nf-core/fetchngs/issues/354)) (by @Tabea01)
+- [PR #428](https://github.com/nf-core/fetchngs/pull/428) - The `--input` error message says the file holds one identifier per line, with no header or other columns ([#420](https://github.com/nf-core/fetchngs/issues/420)) (by @vagkaratzas)
+- [PR #430](https://github.com/nf-core/fetchngs/pull/430) - Add `--sample_names` to name downloaded FastQ files and samplesheet samples from a CSV of accessions and name templates, looking up GSMs in NCBI GEO ([#425](https://github.com/nf-core/fetchngs/issues/425)) (by @FelixKrueger)
+- [PR #431](https://github.com/nf-core/fetchngs/pull/431) - `SRA_IDS_TO_RUNINFO` retries truncated or empty ENA replies and then fails, so an id with an experiment that ENA lists without runs now stops the pipeline instead of losing it, and `--ena_metadata_fields` must include `run_accession` (by @FelixKrueger)
+- [PR #432](https://github.com/nf-core/fetchngs/pull/432) - Add `detaxizer` and `viralmetagenome` to `--nf_core_pipeline`: `detaxizer` writes one row per run (`sample` is `<sample>_<run>`) with `short_reads_fastq_1/2` and `long_reads_fastq_1` (Oxford Nanopore and PacBio runs), `viralmetagenome` the run accession as `sample` and the experiment (or `--sample_names` label) as `group`, so `--merge_reads` merges the runs ([#424](https://github.com/nf-core/fetchngs/issues/424)) (by @vagkaratzas)
+- [PR #433](https://github.com/nf-core/fetchngs/pull/433) - Update nf-core modules and subworkflows: `fastqdl`, `pridepy/downloadfile`, `sratools/prefetch`, `custom/sratoolsncbisettings` and `fastq_download_prefetch_fasterqdump_sratools` (by @Tabea01)
+- [PR #434](https://github.com/nf-core/fetchngs/pull/434) - `SRA_IDS_TO_RUNINFO` requests an ENA reply without runs at most twice, and `docs/usage.md` describes its reply checks (by @FelixKrueger)
+- [PR #436](https://github.com/nf-core/fetchngs/pull/436) - Rename `--skip_fastq_download` to `--skip_download`, because it also skips the download of PRIDE files ([#423](https://github.com/nf-core/fetchngs/issues/423)) (by @Tabea01)
+- [PR #437](https://github.com/nf-core/fetchngs/pull/437) - Update nf-core module `custom/sratoolsncbisettings`: its template no longer runs the unreachable `prefetch` and `fasterq-dump` settings checks (by @vagkaratzas)
+
+### Software dependencies
+
+| Dependency                      | Old version | New version |
+| ------------------------------- | ----------- | ----------- |
+| `aspera-cli`                    | 4.20.0      | 4.28.0      |
+| `pridepy`                       |             | 0.0.16      |
+| `python` (`SRA_IDS_TO_RUNINFO`) | 3.9.5       | 3.13.7      |
+
+> **NB:** Dependency has been **updated** if both old and new version information is present.
+>
+> **NB:** Dependency has been **added** if just the new version information is present.
+>
+> **NB:** Dependency has been **removed** if new version information isn't present.
+
+### Plugins
+
+| Dependency | Old version | New version |
+| ---------- | ----------- | ----------- |
+| nft-utils  | 1.0.0       | 1.2.1       |
+
+### Modules / Subworkflows
+
+| Dependency | Old name | New name               |
+| ---------- | -------- | ---------------------- |
+| Modules    |          | `pridepy/downloadfile` |
+
+### Parameters
+
+| Old parameter           | New parameter                  |
+| ----------------------- | ------------------------------ |
+| `--skip_fastq_download` | `--skip_download`              |
+|                         | `--extra_fastqdl_args`         |
+|                         | `--proteomics_file_categories` |
+|                         | `--sample_names`               |
+
+> **NB:** Parameter has been **updated** if both old and new parameter information is present.
+> **NB:** Parameter has been **added** if just the new parameter information is present.
+> **NB:** Parameter has been **removed** if new parameter information isn't present.
+
 ## [[1.13.0](https://github.com/nf-core/fetchngs/releases/tag/1.13.0)] - 2026-09-15
 
 ### Credits

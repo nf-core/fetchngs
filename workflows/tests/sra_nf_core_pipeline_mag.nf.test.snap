@@ -1,7 +1,14 @@
 {
     "Parameters: --nf_core_pipeline mag": {
         "content": [
-            "samplesheet.csv:md5,ec070c39ea13ecbfb922531176c7fe1a",
+            "sample,run,group,short_reads_1,short_reads_2,short_reads_platform,long_reads,long_reads_platform,run_accession,experiment_accession,sample_accession,secondary_sample_accession,study_accession,secondary_study_accession,submission_accession,run_alias,experiment_alias,sample_alias,study_alias,library_layout,library_selection,library_source,library_strategy,library_name,instrument_model,instrument_platform,base_count,read_count,tax_id,scientific_name,sample_title,experiment_title,study_title,sample_description,fastq_md5,fastq_bytes,fastq_ftp,fastq_galaxy,fastq_aspera",
+            [
+                "DRX026011,DRR028935,PRJDB3420,/ngs/fastq/DRX026011_DRR028935_1.fastq.gz,/ngs/fastq/DRX026011_DRR028935_2.fastq.gz,ILLUMINA,,",
+                "ERX1234253,ERR1160846,PRJEB11419,/ngs/fastq/ERX1234253_ERR1160846.fastq.gz,,ILLUMINA,,",
+                "SRX34639651,SRR39975836,PRJNA1506675,,,,/ngs/fastq/SRX34639651_SRR39975836.fastq.gz,OXFORD_NANOPORE",
+                "SRX34639654,SRR39975833,PRJNA1506675,,,,/ngs/fastq/SRX34639654_SRR39975833.fastq.gz,OXFORD_NANOPORE",
+                "SRX6725035,SRR9984183,PRJNA560329,/ngs/fastq/SRX6725035_SRR9984183.fastq.gz,,ILLUMINA,,"
+            ],
             [
                 "id_mappings.csv:md5,6ba11efa75ec58f7c615eb90681183b9"
             ],
@@ -11,58 +18,17 @@
             [
                 [
                     {
-                        "base_count": "0",
-                        "experiment_accession": "SRX34639651",
-                        "experiment_alias": "NHD_D",
-                        "experiment_title": "GridION sequencing: mWGS of veterinary SSI non-host-depleted sample D",
-                        "fastq_1": "SRX34639651_SRR39975836.fastq.gz",
-                        "fastq_2": "",
-                        "fastq_aspera": "",
-                        "fastq_bytes": "",
-                        "fastq_ftp": "",
-                        "fastq_galaxy": "",
-                        "fastq_md5": "",
-                        "id": "SRX34639651_SRR39975836",
-                        "instrument_model": "GridION",
-                        "instrument_platform": "OXFORD_NANOPORE",
-                        "library_layout": "SINGLE",
-                        "library_name": "NHD_D",
-                        "library_selection": "RANDOM",
-                        "library_source": "GENOMIC",
-                        "library_strategy": "WGS",
-                        "md5_1": "",
-                        "md5_2": "",
-                        "read_count": "0",
-                        "run_accession": "SRR39975836",
-                        "run_alias": "NHD_D.fastq.gz",
-                        "sample_accession": "SAMN62143343",
-                        "sample_alias": "",
-                        "sample_description": "",
-                        "sample_title": "",
-                        "scientific_name": "",
-                        "secondary_sample_accession": "SRS30204721",
-                        "secondary_study_accession": "SRP723680",
-                        "single_end": true,
-                        "study_accession": "PRJNA1506675",
-                        "study_alias": "PRJNA1506675",
-                        "study_title": "mWGS of veterinary surgical site infections",
-                        "submission_accession": "SRA2501020",
-                        "tax_id": ""
-                    }
-                ],
-                [
-                    {
-                        "base_count": "0",
+                        "base_count": "10970668",
                         "experiment_accession": "SRX34639654",
                         "experiment_alias": "NHD_G",
                         "experiment_title": "GridION sequencing: mWGS of veterinary SSI non-host-depleted sample G",
                         "fastq_1": "SRX34639654_SRR39975833.fastq.gz",
                         "fastq_2": "",
-                        "fastq_aspera": "",
-                        "fastq_bytes": "",
-                        "fastq_ftp": "",
-                        "fastq_galaxy": "",
-                        "fastq_md5": "",
+                        "fastq_aspera": "fasp.sra.ebi.ac.uk:/vol1/fastq/SRR399/033/SRR39975833/SRR39975833_1.fastq.gz",
+                        "fastq_bytes": "9607039",
+                        "fastq_ftp": "ftp.sra.ebi.ac.uk/vol1/fastq/SRR399/033/SRR39975833/SRR39975833_1.fastq.gz",
+                        "fastq_galaxy": "ftp.sra.ebi.ac.uk/vol1/fastq/SRR399/033/SRR39975833/SRR39975833_1.fastq.gz",
+                        "fastq_md5": "f11232cf7b7b9d9438639681ccb104d4",
                         "id": "SRX34639654_SRR39975833",
                         "instrument_model": "GridION",
                         "instrument_platform": "OXFORD_NANOPORE",
@@ -71,9 +37,9 @@
                         "library_selection": "RANDOM",
                         "library_source": "GENOMIC",
                         "library_strategy": "WGS",
-                        "md5_1": "",
+                        "md5_1": "f11232cf7b7b9d9438639681ccb104d4",
                         "md5_2": "",
-                        "read_count": "0",
+                        "read_count": "11125",
                         "run_accession": "SRR39975833",
                         "run_alias": "NHD_G.fastq.gz",
                         "sample_accession": "SAMN62143346",
@@ -175,6 +141,47 @@
                 ],
                 [
                     {
+                        "base_count": "27247045",
+                        "experiment_accession": "SRX34639651",
+                        "experiment_alias": "NHD_D",
+                        "experiment_title": "GridION sequencing: mWGS of veterinary SSI non-host-depleted sample D",
+                        "fastq_1": "SRX34639651_SRR39975836.fastq.gz",
+                        "fastq_2": "",
+                        "fastq_aspera": "fasp.sra.ebi.ac.uk:/vol1/fastq/SRR399/036/SRR39975836/SRR39975836_1.fastq.gz",
+                        "fastq_bytes": "23484109",
+                        "fastq_ftp": "ftp.sra.ebi.ac.uk/vol1/fastq/SRR399/036/SRR39975836/SRR39975836_1.fastq.gz",
+                        "fastq_galaxy": "ftp.sra.ebi.ac.uk/vol1/fastq/SRR399/036/SRR39975836/SRR39975836_1.fastq.gz",
+                        "fastq_md5": "982debc68c40cc79eb024595c82d1182",
+                        "id": "SRX34639651_SRR39975836",
+                        "instrument_model": "GridION",
+                        "instrument_platform": "OXFORD_NANOPORE",
+                        "library_layout": "SINGLE",
+                        "library_name": "NHD_D",
+                        "library_selection": "RANDOM",
+                        "library_source": "GENOMIC",
+                        "library_strategy": "WGS",
+                        "md5_1": "982debc68c40cc79eb024595c82d1182",
+                        "md5_2": "",
+                        "read_count": "23027",
+                        "run_accession": "SRR39975836",
+                        "run_alias": "NHD_D.fastq.gz",
+                        "sample_accession": "SAMN62143343",
+                        "sample_alias": "",
+                        "sample_description": "",
+                        "sample_title": "",
+                        "scientific_name": "",
+                        "secondary_sample_accession": "SRS30204721",
+                        "secondary_study_accession": "SRP723680",
+                        "single_end": true,
+                        "study_accession": "PRJNA1506675",
+                        "study_alias": "PRJNA1506675",
+                        "study_title": "mWGS of veterinary surgical site infections",
+                        "submission_accession": "SRA2501020",
+                        "tax_id": ""
+                    }
+                ],
+                [
+                    {
                         "base_count": "35658",
                         "experiment_accession": "ERX1234253",
                         "experiment_alias": "qiita_ptid_1263:10317.BLANK.93.3E.r22",
@@ -216,35 +223,24 @@
                 ]
             ],
             {
-                "CUSTOM_SRATOOLSNCBISETTINGS": {
-                    "sratools": "3.2.1"
-                },
                 "MULTIQC_MAPPINGS_CONFIG": {
                     "python": "3.9.5"
-                },
-                "SRATOOLS_FASTERQDUMP": {
-                    "pigz": "2.8",
-                    "sratools": "3.2.1"
-                },
-                "SRATOOLS_PREFETCH": {
-                    "curl": "8.14.1",
-                    "sratools": "3.2.1"
                 },
                 "SRA_FASTQ_FTP": {
                     "wget": "1.25.0"
                 },
                 "SRA_IDS_TO_RUNINFO": {
-                    "python": "3.9.5"
+                    "python": "3.13.7"
                 },
                 "SRA_RUNINFO_TO_FTP": {
                     "python": "3.9.5"
                 }
             }
         ],
-        "timestamp": "2026-08-14T12:41:45.382217688",
+        "timestamp": "2026-11-27T13:11:40.011650939",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.7"
         }
     }
 }
