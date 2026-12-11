@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [PR #410](https://github.com/nf-core/fetchngs/pull/410) - Route input ids to a subworkflow by their source, defined in `assets/schema_input.json`
 - [PR #411](https://github.com/nf-core/fetchngs/pull/411) - Request 1 CPU and 1 GB for `SRA_FASTQ_FTP` instead of 2 CPUs and 12 GB, so the pipeline runs on machines with less than 12 GB of memory ([#407](https://github.com/nf-core/fetchngs/issues/407))
 - [PR #412](https://github.com/nf-core/fetchngs/pull/412) - Template update for nf-core/tools v4.2.1
+- [PR #415](https://github.com/nf-core/fetchngs/pull/415) - Add option to pass extra arguments to fastq-dl via `extra_fastqdl_args`
 - [PR #417](https://github.com/nf-core/fetchngs/pull/417) - Publish SRA outputs under `ngs/`: `fastq/`, `metadata/`, `samplesheet/` and `custom/` have moved to `ngs/fastq/`, `ngs/metadata/`, `ngs/samplesheet/` and `ngs/custom/`.
 - [PR #418](https://github.com/nf-core/fetchngs/pull/418) - Update aspera-cli to 4.28.0
 - [PR #419](https://github.com/nf-core/fetchngs/pull/419) - Template update for nf-core/tools v4.2.2 (by @maxulysse)

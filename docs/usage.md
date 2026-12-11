@@ -141,6 +141,8 @@ See [issue #260](https://github.com/nf-core/fetchngs/issues/260) for more detail
 
 If the appropriate download links are available, the pipeline uses FTP by default to download FastQ files by setting the `--download_method ftp` parameter. If you are having issues and prefer to use sra-tools, Aspera, fastq-dl or the SRA mirror on AWS instead, you can set the [`--download_method`](https://nf-co.re/fetchngs/parameters#download_method) parameter to `--download_method sratools`, `--download_method aspera`, `--download_method fastq-dl` or `--download_method aws`, respectively.
 
+If FTP fails with `--download_method fastq-dl`, pass `--extra_fastqdl_args '--protocol https'` to download via HTTPS instead.
+
 ### AWS download method
 
 With `--download_method aws`, the pipeline downloads `.sra` files from the [SRA mirror on AWS](https://registry.opendata.aws/ncbi-sra/) and converts them to FastQ with sra-tools. The mirror contains all public SRA, ENA and DDBJ runs, but only public runs. Runs that are not on the mirror are downloaded with sra-tools instead. For controlled-access data from dbGaP, use `--download_method sratools` with `--dbgap_key`.
